@@ -1,0 +1,48 @@
+@use '../../styles/variables' as vars;
+
+.veg-mark-wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+
+  .veg-symbol {
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    display: inline-grid;
+    place-items: center;
+    background: #07100a;
+    flex-shrink: 0;
+
+    // Green Vegetarian Symbol (Square with green circle)
+    &.veg {
+      border: 1.5px solid #22c55e;
+
+      .inner-shape {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: #22c55e;
+      }
+    }
+
+    // Brown/Orange Non-Vegetarian Symbol (Square with triangle)
+    &.non-veg {
+      border: 1.5px solid #e0703a;
+
+      .inner-shape {
+        width: 0;
+        height: 0;
+        border-left: 3.5px solid transparent;
+        border-right: 3.5px solid transparent;
+        border-bottom: 7px solid #e0703a;
+      }
+    }
+  }
+
+  .veg-label {
+    font-size: 12.5px;
+    color: var(--text-2, vars.$text-2);
+  }
+}

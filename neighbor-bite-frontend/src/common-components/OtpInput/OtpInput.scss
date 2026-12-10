@@ -1,0 +1,45 @@
+@use '../../styles/variables' as vars;
+
+.otp-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+
+  .otp-digit {
+    width: 48px;
+    height: 56px;
+    border-radius: 12px;
+    border: 1px solid var(--border-2, vars.$border-2);
+    background: var(--bg-2, vars.$bg-2);
+    color: var(--text, vars.$text);
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    font-family: var(--mono, vars.$font-mono);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+      outline: none;
+      border-color: var(--green, vars.$green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .otp-container {
+    gap: 6px;
+
+    .otp-digit {
+      width: 40px;
+      height: 48px;
+      font-size: 18px;
+    }
+  }
+}

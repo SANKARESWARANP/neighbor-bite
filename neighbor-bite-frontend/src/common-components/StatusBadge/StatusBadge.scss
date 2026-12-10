@@ -1,0 +1,71 @@
+@use '../../styles/variables' as vars;
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-family: var(--font, vars.$font-family);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  line-height: 1;
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex-shrink: 0;
+  }
+
+  &.no-dot .status-dot {
+    display: none;
+  }
+
+  // Green status (Available)
+  &.status-green {
+    background: var(--green-soft, vars.$green-soft);
+    color: var(--green-3, vars.$green-3);
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+
+  // Amber status (Partially reserved)
+  &.status-amber {
+    background: var(--amber-soft, vars.$amber-soft);
+    color: var(--amber, vars.$amber);
+    border-color: rgba(245, 185, 66, 0.35);
+  }
+
+  // Blue status (Reserved / Fully reserved)
+  &.status-blue {
+    background: var(--blue-soft, vars.$blue-soft);
+    color: var(--blue, vars.$blue);
+    border-color: rgba(106, 174, 255, 0.3);
+  }
+
+  // Violet status (Completed)
+  &.status-violet {
+    background: var(--violet-soft, vars.$violet-soft);
+    color: var(--violet, vars.$violet);
+    border-color: rgba(168, 155, 245, 0.3);
+  }
+
+  // Red status (Cancelled)
+  &.status-red {
+    background: var(--red-soft, vars.$red-soft);
+    color: var(--red, vars.$red);
+    border-color: rgba(242, 99, 99, 0.35);
+  }
+
+  // Grey status (Expired)
+  &.status-grey {
+    background: var(--grey-soft, vars.$grey-soft);
+    color: var(--grey, vars.$grey);
+    border-color: rgba(154, 168, 160, 0.25);
+  }
+}

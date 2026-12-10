@@ -1,0 +1,108 @@
+@use '../../styles/variables' as vars;
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+
+  .form-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-2, vars.$text-2);
+
+    .req {
+      color: var(--red, vars.$red);
+      margin-left: 2px;
+    }
+  }
+
+  .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+
+    .input-control {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-2, vars.$border-2);
+      background: var(--bg-2, vars.$bg-2);
+      color: var(--text, vars.$text);
+      font-family: var(--font, vars.$font-family);
+      font-size: 13.5px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+      &::placeholder {
+        color: var(--faint, vars.$faint);
+      }
+
+      &:focus {
+        outline: none;
+        border-color: var(--green, vars.$green);
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+      }
+
+      &.is-error {
+        border-color: var(--red, vars.$red);
+        box-shadow: 0 0 0 3px rgba(242, 99, 99, 0.14);
+      }
+
+      &.has-prefix {
+        padding-left: 38px;
+      }
+
+      &.has-suffix {
+        padding-right: 48px;
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+
+    .input-prefix-icon {
+      position: absolute;
+      left: 12px;
+      display: flex;
+      align-items: center;
+      color: var(--muted, vars.$muted);
+      pointer-events: none;
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 12px;
+      font-size: 12px;
+      color: var(--muted, vars.$muted);
+      pointer-events: none;
+    }
+  }
+
+  .form-hint {
+    font-size: 12px;
+    color: var(--muted, vars.$muted);
+  }
+
+  .form-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--red, vars.$red);
+
+    .error-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+  }
+}

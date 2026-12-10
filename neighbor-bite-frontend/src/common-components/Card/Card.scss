@@ -1,0 +1,78 @@
+@use '../../styles/variables' as vars;
+
+.app-card {
+  background: var(--surface, vars.$surface);
+  border: 1px solid var(--border, vars.$border);
+  border-radius: var(--r, vars.$r);
+  min-width: 0;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+
+  &.card-pad {
+    padding: 18px;
+  }
+
+  // Highlight variant (subtle green gradient and green border)
+  &.card-highlight {
+    border-color: var(--green-line, vars.$green-line);
+    background: linear-gradient(
+      180deg,
+      rgba(34, 197, 94, 0.07),
+      rgba(34, 197, 94, 0) 60%
+    ), var(--surface, vars.$surface);
+  }
+
+  // Warning variant
+  &.card-warning {
+    border-color: rgba(245, 185, 66, 0.35);
+  }
+
+  // Danger variant
+  &.card-danger {
+    border-color: rgba(242, 99, 99, 0.4);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border, vars.$border);
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .card-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text, vars.$text);
+      }
+
+      .card-subtitle {
+        font-size: 12px;
+        color: var(--muted, vars.$muted);
+      }
+    }
+
+    .card-action {
+      font-size: 12.5px;
+      color: var(--green-3, vars.$green-3);
+    }
+  }
+
+  .card-body {
+    padding: 18px;
+  }
+
+  .card-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border, vars.$border);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+}

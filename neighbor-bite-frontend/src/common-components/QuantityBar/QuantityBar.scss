@@ -1,0 +1,84 @@
+@use '../../styles/variables' as vars;
+
+.quantity-bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+
+  .quantity-bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-3, vars.$surface-3);
+    width: 100%;
+
+    &-lg {
+      height: 12px;
+    }
+
+    .bar-segment {
+      display: block;
+      height: 100%;
+      transition: width 0.3s ease;
+
+      &.segment-available {
+        background-color: var(--q-av, vars.$q-av);
+      }
+
+      &.segment-reserved {
+        background-color: var(--q-res, vars.$q-res);
+      }
+
+      &.segment-collected {
+        background-color: var(--q-col, vars.$q-col);
+      }
+    }
+  }
+
+  .quantity-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding-top: 4px;
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+
+      .summary-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        color: var(--muted, vars.$muted);
+
+        .dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+
+          &-available {
+            background-color: var(--q-av, vars.$q-av);
+          }
+          &-reserved {
+            background-color: var(--q-res, vars.$q-res);
+          }
+          &-collected {
+            background-color: var(--q-col, vars.$q-col);
+          }
+        }
+      }
+
+      .summary-value {
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--text, vars.$text);
+      }
+    }
+  }
+}

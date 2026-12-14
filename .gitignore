@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Uploaded media
+uploads/
+
 # Build outputs
 dist/
 dist-ssr/

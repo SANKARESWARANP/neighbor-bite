@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { env } from "../config/env";
 
 export interface AuthenticatedRequest extends Request {
     user?: {
@@ -23,12 +24,7 @@ export function AuthRequest(
     }
 
     try {
-        const secret = process.env.JWT_ACCESS_SECRET;
-        if (!secret) {
-            throw new Error("JWT_ACCESS_SECRET is not configured");
-        }
-
-        const payload = jwt.verify(token, secret);
+        const payload = jwt.verify(token, env.jwtAccessSecret);
 
         if (
             typeof payload !== "object" ||
@@ -48,4 +44,17 @@ export function AuthRequest(
     } catch {
         return res.status(401).json({ message: "Invalid or expired access token" });
     }
+}
+
+// For routes guests can use too: with no token the request goes on as a guest;
+// a token that is sent must be valid, so the client knows to refresh it.
+export function OptionalAuth(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+) {
+    if (!req.headers.authorization) {
+        return next();
+    }
+    return AuthRequest(req, res, next);
 }

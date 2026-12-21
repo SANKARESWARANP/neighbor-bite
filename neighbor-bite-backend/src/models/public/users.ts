@@ -15,6 +15,9 @@ export class User extends Model {
   declare phone: string | null;
   declare password_hash: string;
   declare display_name: string;
+  declare full_name: string | null;
+  declare about: string | null;
+  declare avatar_url: string | null;
   declare role: UserRole;
   declare status: UserStatus;
   declare email_verified_at: Date | null;
@@ -56,6 +59,18 @@ User.init(
     display_name: {
       type: DataTypes.STRING(150),
       allowNull: false,
+    },
+    full_name: {
+      type: DataTypes.STRING(150),
+      allowNull: true,
+    },
+    about: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+    },
+    avatar_url: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
     },
     role: {
       type: DataTypes.STRING(20),

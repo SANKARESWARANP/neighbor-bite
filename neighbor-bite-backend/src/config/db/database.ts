@@ -1,12 +1,13 @@
 import { Sequelize } from "sequelize";
+import { env } from "../env";
 
 export const sequelize = new Sequelize(
-  process.env.DB_NAME!,
-  process.env.DB_USER!,
-  process.env.DB_PASSWORD!,
+  env.db.name,
+  env.db.user,
+  env.db.password,
   {
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT) || 3306,
+    host: env.db.host,
+    port: env.db.port,
     dialect: "mysql",
     dialectOptions: {
       allowPublicKeyRetrieval: true,

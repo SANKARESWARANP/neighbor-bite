@@ -6,15 +6,13 @@ import {
   refreshSession,
   registerUser,
   requestPasswordReset,
-  resendEmailVerificationCode,
   resetUserPassword,
-  verifyEmailCode,
+  PASSWORD_HISTORY_COUNT,
 } from "../../../services/public/auth/auth.service";
 import { env } from "../../../config/env";
+import { checkPasswordPolicy } from "../../../services/public/auth/password_policy";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
 
 const cookieOptions = {
   httpOnly: true,
@@ -48,13 +46,9 @@ export const Register = async (req: Request, res: Response) => {
       });
     }
 
-    if (
-      password.length < MIN_PASSWORD_LENGTH ||
-      password.length > MAX_PASSWORD_LENGTH
-    ) {
-      return res.status(400).json({
-        message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`,
-      });
+    const passwordError = checkPasswordPolicy(password);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     const trimmedDisplayName = rawDisplayName.trim();
@@ -80,21 +74,31 @@ export const Register = async (req: Request, res: Response) => {
       normalizedPhone = trimmedPhone || null;
     }
 
-    const user = await registerUser({
+    const result = await registerUser({
       email: trimmedEmail,
       password,
       display_name: trimmedDisplayName,
       phone: normalizedPhone,
     });
 
-    if (!user) {
-      return res.status(409).json({ message: "User already exists" });
+    if (result.status === "ALREADY_EXISTS") {
+      return res.status(409).json({
+        message: "An account with these details already exists",
+      });
     }
 
+    // New accounts are logged in straight away (there is no verification step).
+    res.cookie("refresh_token", result.refreshToken, {
+      ...cookieOptions,
+      expires: result.refreshTokenExpiresAt,
+    });
+
     return res.status(201).json({
-      message:
-        "Registration successful. Check your email for a verification code",
-      data: user,
+      message: "Registration successful",
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+      },
     });
   } catch (error) {
     console.error("Registration failed:", error);
@@ -120,22 +124,29 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await loginUser(email, password);
+    const result = await loginUser(email, password, req.ip ?? "unknown");
+
+    if (result.status === "LOCKED") {
+      const minutes = Math.ceil(result.retryAfterSeconds / 60);
+      res.setHeader("Retry-After", String(result.retryAfterSeconds));
+      return res.status(429).json({
+        message: `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}`,
+        code: "LOGIN_LOCKED",
+        retryAfterSeconds: result.retryAfterSeconds,
+      });
+    }
 
     if (result.status === "INVALID_CREDENTIALS") {
-      return res.status(401).json({ message: "Invalid email or password" });
+      // Same message for an unknown email or a wrong password.
+      return res.status(401).json({
+        message: "Incorrect email or password",
+        code: "INVALID_CREDENTIALS",
+        attemptsLeft: result.attemptsLeft,
+      });
     }
 
     if (result.status === "SUSPENDED") {
       return res.status(403).json({ message: "Your account has been suspended" });
-    }
-
-    if (result.status === "EMAIL_NOT_VERIFIED") {
-      // The frontend uses `code` to send the user to the /verify screen.
-      return res.status(403).json({
-        message: "Please verify your email before logging in",
-        code: "EMAIL_NOT_VERIFIED",
-      });
     }
 
     res.cookie("refresh_token", result.refreshToken, {
@@ -144,10 +155,11 @@ export const login = async (req: Request, res: Response) => {
     });
 
     return res.status(200).json({
-      message: "Login successful",
+      message: result.reactivated ? "Welcome back! Your account is active again." : "Login successful",
       data: {
         accessToken: result.accessToken,
         user: result.user,
+        reactivated: result.reactivated,
       },
     });
   } catch (error) {
@@ -265,13 +277,9 @@ export const resetPassword = async (req: Request, res: Response) => {
       });
     }
 
-    if (
-      newPassword.length < MIN_PASSWORD_LENGTH ||
-      newPassword.length > MAX_PASSWORD_LENGTH
-    ) {
-      return res.status(400).json({
-        message: `Password must be between ${MIN_PASSWORD_LENGTH} and ${MAX_PASSWORD_LENGTH} characters`,
-      });
+    const passwordError = checkPasswordPolicy(newPassword);
+    if (passwordError) {
+      return res.status(400).json({ message: passwordError });
     }
 
     const result = await resetUserPassword(email, code, newPassword);
@@ -279,6 +287,14 @@ export const resetPassword = async (req: Request, res: Response) => {
     if (result.status === "INVALID_CODE") {
       return res.status(400).json({
         message: "Invalid or expired reset code",
+        code: "INVALID_RESET_CODE",
+      });
+    }
+
+    if (result.status === "PASSWORD_REUSED") {
+      return res.status(400).json({
+        message: `Choose a password you haven't used in your last ${PASSWORD_HISTORY_COUNT} passwords`,
+        code: "PASSWORD_REUSED",
       });
     }
 
@@ -287,94 +303,6 @@ export const resetPassword = async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("resetPassword failed:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-    });
-  }
-};
-
-// POST /api/auth/verify  { email, code }
-export const verifyEmail = async (req: Request, res: Response) => {
-  try {
-    const { email, code } = req.body ?? {};
-
-    if (
-      typeof email !== "string" ||
-      typeof code !== "string" ||
-      !EMAIL_REGEX.test(email.trim()) ||
-      !/^\d{6}$/.test(code.trim())
-    ) {
-      return res.status(400).json({
-        message: "Valid email and 6-digit code are required",
-      });
-    }
-
-    const result = await verifyEmailCode(email, code);
-
-    if (result.status === "INVALID_CODE") {
-      return res.status(400).json({
-        message: "Invalid or expired verification code",
-      });
-    }
-
-    if (result.status === "SUSPENDED") {
-      return res.status(403).json({ message: "Your account has been suspended" });
-    }
-
-    if (result.status === "ALREADY_VERIFIED") {
-      return res.status(409).json({
-        message: "Email is already verified. Please log in",
-      });
-    }
-
-    res.cookie("refresh_token", result.refreshToken, {
-      ...cookieOptions,
-      expires: result.refreshTokenExpiresAt,
-    });
-
-    return res.status(200).json({
-      message: "Email verified",
-      data: {
-        accessToken: result.accessToken,
-        user: result.user,
-      },
-    });
-  } catch (error) {
-    console.error("verifyEmail failed:", error);
-
-    return res.status(500).json({
-      message: "Internal server error",
-    });
-  }
-};
-
-export const resendVerification = async (req: Request, res: Response) => {
-  try {
-    const { email } = req.body ?? {};
-
-    if (typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
-      return res.status(400).json({
-        message: "Valid email is required",
-      });
-    }
-
-    const result = await resendEmailVerificationCode(email);
-
-    if (result.status === "COOLDOWN") {
-      res.setHeader("Retry-After", String(result.retryAfterSeconds));
-      return res.status(429).json({
-        message: `Please wait ${result.retryAfterSeconds} seconds before requesting a new code`,
-        retryAfterSeconds: result.retryAfterSeconds,
-      });
-    }
-
-    return res.status(200).json({
-      message:
-        "If an unverified account with that email exists, a new code has been sent",
-    });
-  } catch (error) {
-    console.error("resendVerification failed:", error);
 
     return res.status(500).json({
       message: "Internal server error",

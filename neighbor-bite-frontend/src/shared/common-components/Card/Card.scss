@@ -1,4 +1,4 @@
-@use '../../styles/variables' as vars;
+@use '../../../styles/variables' as vars;
 
 .app-card {
   background: var(--surface, vars.$surface);

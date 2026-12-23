@@ -3,16 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FoodShare AI Wireframe</title>
-<meta name="description" content="Mid-fidelity wireframe for FoodShare AI: public, user and admin screens, dark theme (black + green).">
+<title>NeighborBite Wireframe</title>
+<meta name="description" content="Mid-fidelity wireframe for NeighborBite: public, user and admin screens, dark theme (black + green).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* =====================================================================
-   FoodShare AI · Wireframe v1.0
-   Design tokens: copy these into the React app (CSS vars / Tailwind theme)
-   ===================================================================== */
+
 :root{
   --bg:#070908; --bg-2:#0a0d0b; --surface:#0e1310; --surface-2:#131a15; --surface-3:#19221c;
   --border:#1d2820; --border-2:#28362c;
@@ -855,7 +852,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <aside class="wf-index" id="wfIndex">
     <div class="wf-brand">
       <span class="logo-mark"><svg class="i"><use href="#i-leaf"/></svg></span>
-      <div><b>FoodShare AI</b><small>wireframe v1.0 · mid-fi</small></div>
+      <div><b>NeighborBite</b><small>wireframe v1.0 · mid-fi</small></div>
     </div>
     <input class="wf-search" id="wfSearch" placeholder="Search screens…" autocomplete="off">
     <nav id="wfNav"></nav>
@@ -1068,7 +1065,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <div class="stack s16">
 
     <div class="card phase" id="ph1">
-      <div class="phase-h"><span class="phase-n">1</span><div class="grow"><h2>Foundation</h2><p>Goal: a running full-stack skeleton where users can register, verify, log in and manage their profile.</p></div><span class="tag">W1–W2</span></div>
+      <div class="phase-h"><span class="phase-n">1</span><div class="grow"><h2>Foundation</h2><p>Goal: a running full-stack skeleton where users can register, log in and manage their profile.</p></div><span class="tag">W1–W2</span></div>
       <div class="phase-b">
         <div>
           <h4>Frontend (React + TypeScript)</h4>
@@ -1078,9 +1075,9 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
         </div>
         <div>
           <h4>Database tables</h4><div class="chips"><code class="tbl">users</code><code class="tbl">refresh_tokens</code><code class="tbl">verification_codes</code><code class="tbl">addresses</code><code class="tbl">user_preferences</code><code class="tbl">audit_logs</code></div>
-          <h4>Key APIs</h4><ul class="apis"><li><code>POST /api/auth/register · login · logout · refresh</code></li><li><code>POST /api/auth/verify · forgot-password · reset-password</code></li><li><code>GET / PATCH /api/me</code>, <code>/api/me/addresses</code></li></ul>
-          <h4>Screens delivered</h4><div class="chips" data-scr="R01,P01,P02,P03,P04,P05,P06,P07,P08,U25,U26"></div>
-          <h4>Done when</h4><ul class="plist dw"><li>Register → verify → log in → refresh → log out works end to end</li><li>Password reset logs out all sessions</li><li>Profile and saved addresses can be edited</li><li>Lint and unit tests run in CI</li></ul>
+          <h4>Key APIs</h4><ul class="apis"><li><code>POST /api/auth/register · login · logout · refresh</code></li><li><code>POST /api/auth/forgot-password · reset-password</code></li><li><code>GET / PATCH /api/me</code>, <code>/api/me/addresses</code></li></ul>
+          <h4>Screens delivered</h4><div class="chips" data-scr="R01,P01,P02,P03,P04,P05,P06,P08,U25,U26"></div>
+          <h4>Done when</h4><ul class="plist dw"><li>Register → log in → refresh → log out works end to end</li><li>Password reset logs out all sessions</li><li>Profile and saved addresses can be edited</li><li>Lint and unit tests run in CI</li></ul>
         </div>
       </div>
     </div>
@@ -1288,12 +1285,12 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   </div>
 </section>
 
-<section data-screen="about" data-code="P02" data-group="Public" data-title="About FoodShare" data-shell="public" data-nav="about" data-route="/about">
-  <div class="page-hero"><span class="eyebrow"><i data-i="heart"></i>Our mission</span><h1>Good food should feed people, <span class="g">not landfills.</span></h1><p>FoodShare AI connects people who have surplus food with neighbours who need it, safely, quickly and with dignity.</p></div>
+<section data-screen="about" data-code="P02" data-group="Public" data-title="About NeighborBite" data-shell="public" data-nav="about" data-route="/about">
+  <div class="page-hero"><span class="eyebrow"><i data-i="heart"></i>Our mission</span><h1>Good food should feed people, <span class="g">not landfills.</span></h1><p>NeighborBite connects people who have surplus food with neighbours who need it, safely, quickly and with dignity.</p></div>
   <div class="pub-sec" style="padding-top:24px">
     <div class="split even" style="align-items:center">
       <div class="ph" style="height:300px"><span class="ph-l"><i data-i="image" class="xl"></i>Community photo / illustration</span></div>
-      <div><span class="kick sm g b" style="letter-spacing:.14em;text-transform:uppercase">Our story</span><h2 style="font-size:28px;letter-spacing:-.02em;margin:8px 0 12px">Started at a wedding with 200 plates left over</h2><p>Every day, restaurants, hostels, events and families throw away food that could still be eaten. We built FoodShare so anyone can share it in under a minute and someone nearby can collect it within the hour.</p><p class="mt12">Everyone has the same account, so you can share food on Monday and collect it on Friday. Safety details, secure pickup and fair quantity rules are part of every step.</p></div>
+      <div><span class="kick sm g b" style="letter-spacing:.14em;text-transform:uppercase">Our story</span><h2 style="font-size:28px;letter-spacing:-.02em;margin:8px 0 12px">Started at a wedding with 200 plates left over</h2><p>Every day, restaurants, hostels, events and families throw away food that could still be eaten. We built NeighborBite so anyone can share it in under a minute and someone nearby can collect it within the hour.</p><p class="mt12">Everyone has the same account, so you can share food on Monday and collect it on Friday. Safety details, secure pickup and fair quantity rules are part of every step.</p></div>
     </div>
   </div>
   <div class="pub-sec alt">
@@ -1326,7 +1323,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
 </section>
 
 <section data-screen="how-it-works" data-code="P03" data-group="Public" data-title="How It Works" data-shell="public" data-nav="how-it-works" data-route="/how-it-works">
-  <div class="page-hero"><span class="eyebrow"><i data-i="info"></i>Guide</span><h1>How FoodShare works</h1><p>One account lets you both share and collect food. Here's what happens at each step.</p></div>
+  <div class="page-hero"><span class="eyebrow"><i data-i="info"></i>Guide</span><h1>How NeighborBite works</h1><p>One account lets you both share and collect food. Here's what happens at each step.</p></div>
   <div class="pub-sec" style="padding-top:16px">
     <div class="tabs-scope">
       <div class="row" style="justify-content:center"><div class="seg green"><button class="on" data-tab="share"><i data-i="plus" class="sm"></i>I want to share food</button><button data-tab="collect"><i data-i="search" class="sm"></i>I want to collect food</button></div></div>
@@ -1374,7 +1371,6 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
 <section data-screen="login" data-code="P04" data-group="Public" data-title="Login" data-shell="auth" data-route="/login">
   <h1>Welcome back</h1>
   <p class="muted sm">Log in to share and collect food near you.</p>
-  <div class="seg green mt20 w100" style="display:flex"><button class="on" style="flex:1">Email</button><button style="flex:1">Mobile</button></div>
   <div class="stack s16 mt20">
     <div class="field"><label>Email address</label><div class="input-ic"><i data-i="mail"></i><input class="input" placeholder="you@example.com" value="arun.k@example.com"></div></div>
     <div class="field"><div class="row between"><label class="lbl">Password</label><a href="#forgot-password" class="sm g3">Forgot password?</a></div><div class="input-ic"><i data-i="lock"></i><input class="input is-err" type="password" value="wrongpass"><span class="suffix"><i data-i="eye" class="sm"></i></span></div><span class="err"><i data-i="alert" class="sm"></i>Incorrect email or password. 3 attempts left.</span></div>
@@ -1383,9 +1379,9 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   </div>
   <div class="divider">or</div>
   <button class="btn btn-outline btn-block"><i data-i="phone"></i>Log in with a one-time code</button>
-  <p class="sm muted center mt20">New to FoodShare? <a href="#register" class="g3 b">Create an account</a></p>
+  <p class="sm muted center mt20">New to NeighborBite? <a href="#register" class="g3 b">Create an account</a></p>
   <p class="xs faint center mt12">Admin? You'll be routed to the admin console after logging in. <a href="#admin-dashboard" class="g3">Preview</a></p>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/login</code> {identifier, password}. Returns an access JWT (15 min) and a refresh token in an httpOnly cookie</li><li><code>POST /api/auth/otp/request</code> for passwordless login</li></ul><h4>Rules</h4><ul><li>Rate limit: 5 failed attempts per 15 min per account and IP</li><li>Use the same error message for an unknown user or a wrong password (prevents user enumeration)</li><li>Unverified users go to <a href="#verify-account" class="g3">P07</a>. Admins go to <code>/admin</code></li></ul></div>
+  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/login</code> {email, password}. Returns an access JWT (15 min) and a refresh token in an httpOnly cookie</li><li><code>POST /api/auth/otp/request</code> for passwordless login</li></ul><h4>Rules</h4><ul><li>Rate limit: 5 failed attempts per 15 min per email and IP. A 401 returns <code>attemptsLeft</code>, shown as "N attempts left". The 5th failure returns 429 <code>LOGIN_LOCKED</code> with <code>retryAfterSeconds</code></li><li>Use the same error message for an unknown user or a wrong password (prevents user enumeration)</li><li>Admins go to <code>/admin</code>. Everyone else goes to the dashboard</li></ul></div>
 </section>
 
 <section data-screen="register" data-code="P05" data-group="Public" data-title="Registration" data-shell="auth" data-route="/register">
@@ -1393,43 +1389,31 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <p class="muted sm">One account lets you share food and collect it.</p>
   <div class="stack s16 mt20">
     <div class="field"><label>Full name <span class="req">*</span></label><input class="input" placeholder="Your name" value="Arun Kumar"></div>
-    <div class="field"><label>Email or mobile <span class="req">*</span></label>
-      <div class="row"><div class="seg" style="flex:none"><button class="on">Email</button><button>Mobile</button></div><input class="input grow" placeholder="you@example.com"></div>
-      <span class="hint">We'll send a code to verify it.</span></div>
+    <div class="field"><label>Email address <span class="req">*</span></label>
+      <div class="input-ic"><i data-i="mail"></i><input class="input" placeholder="you@example.com"></div>
+      <span class="hint">You'll use this to log in and reset your password.</span></div>
     <div class="field"><label>Password <span class="req">*</span></label><div class="input-ic"><i data-i="lock"></i><input class="input" type="password" value="Sup3rStrong!"></div>
       <div class="strength"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><span class="hint">Strong: 8+ characters with upper and lower case, a number and a symbol.</span></div>
     <div class="field"><label>Confirm password <span class="req">*</span></label><input class="input" type="password" value="Sup3rStrong!"></div>
     <div class="field"><label>Your area <span class="faint">(optional)</span></label><div class="input-ic"><i data-i="pin"></i><input class="input" placeholder="e.g. Anna Nagar, Chennai"></div><span class="hint">Used to show nearby food. You can change it later.</span></div>
     <label class="check"><input type="checkbox" checked><span>I agree to the <a class="g3">Terms</a>, <a class="g3">Privacy Policy</a> and <a class="g3">Food Safety Guidelines</a>.</span></label>
-    <a href="#verify-account" class="btn btn-primary btn-lg btn-block">Create account</a>
+    <a href="#dashboard" class="btn btn-primary btn-lg btn-block">Create account</a>
   </div>
   <p class="sm muted center mt20">Already have an account? <a href="#login" class="g3 b">Log in</a></p>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/register</code> {name, email|mobile, password, area?}</li><li>Hash passwords with bcrypt (cost 12) or argon2id</li></ul><h4>Validation</h4><ul><li>Unique email or mobile (return a 409 with a generic message)</li><li>Password policy is enforced on both client and server</li><li>New users are created with <code>status=UNVERIFIED</code>. Send the OTP, then go to P07</li></ul><h4>DB</h4><ul><li><code>users</code>(id, name, email, mobile, password_hash, role ENUM('USER','ADMIN'), status, created_at)</li></ul></div>
+  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/register</code> {display_name, email, password}</li><li>Hash passwords with bcrypt (cost 12) or argon2id</li></ul><h4>Validation</h4><ul><li>Unique email (return a 409 with a generic message)</li><li>Password policy is enforced on both client and server</li><li>New users are created with <code>status=ACTIVE</code>, logged in straight away and sent to the dashboard</li></ul><h4>DB</h4><ul><li><code>users</code>(id, display_name, email, phone, password_hash, role ENUM('USER','ADMIN'), status, created_at)</li></ul></div>
 </section>
 
 <section data-screen="forgot-password" data-code="P06" data-group="Public" data-title="Forgot Password" data-shell="auth" data-route="/forgot-password">
   <a href="#login" class="sm muted row"><i data-i="left" class="sm"></i>Back to login</a>
   <div class="modal-ic g mt20"><i data-i="lock" class="lg"></i></div>
   <h1>Forgot your password?</h1>
-  <p class="muted sm">Enter your email or mobile number and we'll send you a reset code.</p>
+  <p class="muted sm">Enter your email address and we'll send you a reset code.</p>
   <div class="stack s16 mt20">
-    <div class="field"><label>Email or mobile</label><div class="input-ic"><i data-i="mail"></i><input class="input" value="arun.k@example.com"></div></div>
+    <div class="field"><label>Email address</label><div class="input-ic"><i data-i="mail"></i><input class="input" value="arun.k@example.com"></div></div>
     <a href="#reset-password" class="btn btn-primary btn-lg btn-block">Send reset code</a>
     <div class="alert ok"><i data-i="check-c"></i><div>If an account exists for <b>arun.k@example.com</b>, we've sent a 6-digit code. It expires in 10 minutes.</div></div>
   </div>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/forgot-password</code> {identifier}. Always returns 200</li></ul><h4>Rules</h4><ul><li>The success message is neutral, so it doesn't reveal whether an account exists</li><li>The reset token is single-use, expires in 10 min, and is stored hashed</li><li>Rate limit: 3 requests per hour per identifier</li></ul></div>
-</section>
-
-<section data-screen="verify-account" data-code="P07" data-group="Public" data-title="Email / Mobile Verification" data-shell="auth" data-route="/verify">
-  <div class="modal-ic g"><i data-i="mail" class="lg"></i></div>
-  <h1>Verify your email</h1>
-  <p class="muted sm">We sent a 6-digit code to <b style="color:var(--text)">arun.k@example.com</b>. <a class="g3">Change</a></p>
-  <div class="otp mt24" data-otp><input maxlength="1" value="4"><input maxlength="1" value="8"><input maxlength="1" value="2"><input maxlength="1"><input maxlength="1"><input maxlength="1"></div>
-  <div class="row between mt12 sm"><span class="muted">Didn't get it?</span><span class="muted">Resend in <span class="mono g3">00:45</span></span></div>
-  <a href="#dashboard" class="btn btn-primary btn-lg btn-block mt20">Verify &amp; continue</a>
-  <div class="divider">or</div>
-  <button class="btn btn-outline btn-block"><i data-i="phone"></i>Verify with mobile instead</button>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/verify</code> {channel, code}</li><li><code>POST /api/auth/verify/resend</code>, with a 60 s cooldown</li></ul><h4>Rules</h4><ul><li>The code expires in 10 min. Lock it after 5 wrong attempts</li><li>Auto-advance the inputs and accept paste of 6 digits</li><li>On success, set <code>status=ACTIVE</code>, log the user in and send a welcome notification</li></ul></div>
+  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/forgot-password</code> {email}. Always returns 200</li></ul><h4>Rules</h4><ul><li>The success message is neutral, so it doesn't reveal whether an account exists</li><li>The reset token is single-use, expires in 10 min, and is stored hashed</li><li>Rate limit: 3 requests per hour per email</li></ul></div>
 </section>
 
 <section data-screen="reset-password" data-code="P08" data-group="Public" data-title="Reset Password" data-shell="auth" data-route="/reset-password">
@@ -1447,7 +1431,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     </ul>
     <a href="#login" class="btn btn-primary btn-lg btn-block">Reset password</a>
   </div>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/reset-password</code> {identifier, code, newPassword}</li></ul><h4>Rules</h4><ul><li>On success, revoke all refresh tokens (log out all sessions)</li><li>Send an "Account notification: password changed" alert</li></ul></div>
+  <div class="dev-notes"><h4>API</h4><ul><li><code>POST /api/auth/reset-password</code> {email, code, new_password}</li></ul><h4>Rules</h4><ul><li>The new password must differ from the last 3 (the current one plus 2 old hashes in <code>password_history</code>). Otherwise return 400 <code>PASSWORD_REUSED</code> and leave the code unused</li><li>On success, revoke all refresh tokens (log out all sessions)</li><li>Send an "Account notification: password changed" alert</li></ul><h4>DB</h4><ul><li><code>password_history</code>(id, user_id, password_hash, created_at). Keeps only the 2 most recent old hashes per user</li></ul></div>
 </section>
 
 <!-- ======================= USER · DASHBOARD ======================= -->
@@ -1536,7 +1520,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
 
 <section data-screen="donation-summary" data-code="U04" data-group="User app" data-sub="Dashboard" data-title="My Donation Summary" data-shell="user" data-nav="history" data-route="/app/summary/donations">
   <div class="crumbs"><a href="#dashboard">Dashboard</a><i data-i="right"></i><span>Donation summary</span></div>
-  <div class="page-h"><div><h1>My donation summary</h1><p>What you've shared through FoodShare</p></div>
+  <div class="page-h"><div><h1>My donation summary</h1><p>What you've shared through NeighborBite</p></div>
     <div class="row gap8"><select class="select" style="width:160px;height:36px"><option>Last 6 months</option><option>This year</option><option>All time</option></select><button class="btn btn-outline btn-sm"><i data-i="download" class="sm"></i>Export</button></div></div>
   <div class="grid c4">
     <div class="card kpi"><span class="k-l">Food posts</span><span class="k-v">24</span><span class="k-d"><span class="up">+4</span> vs previous period</span></div>
@@ -1624,7 +1608,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
           </div>
           <div class="mt16"><div class="lbl mb8">Ingredients</div><p class="sm">Basmati rice, carrot, beans, peas, onion, tomato, spices, ghee, cashew.</p></div>
           <div class="mt16"><div class="lbl mb8">Known allergens</div><div class="chips"><span class="tag warn"><i data-i="alert" class="sm"></i>Milk (ghee)</span><span class="tag warn"><i data-i="alert" class="sm"></i>Tree nuts (cashew)</span></div></div>
-          <div class="alert warn mt16"><i data-i="alert"></i><div>Always check food before eating it. FoodShare can't guarantee food safety, and AI recognition is not proof that food is safe. <a class="g3">Food handling guidelines</a></div></div>
+          <div class="alert warn mt16"><i data-i="alert"></i><div>Always check food before eating it. NeighborBite can't guarantee food safety, and AI recognition is not proof that food is safe. <a class="g3">Food handling guidelines</a></div></div>
         </div></div>
       <div class="card"><div class="card-h"><h2><i data-i="pin" class="g"></i>Pickup location</h2><span class="xs muted">Approximate until you reserve</span></div>
         <div class="card-b"><div data-x="map" data-h="200" data-mini="1"></div>
@@ -1962,7 +1946,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
         <div class="card-h"><h2><i data-i="shield" class="g"></i>Your pickup code</h2><div class="seg green"><button class="on" data-tab="otp">OTP</button><button data-tab="qr">QR code</button></div></div>
         <div class="card-b center">
           <div data-panel="otp" class="on"><div class="code-big">482 913</div><p class="sm mt8">Tell this code to the provider, or let them type it in.</p></div>
-          <div data-panel="qr"><div data-x="qr" data-size="200"></div><p class="sm mt8">The provider scans this code with the FoodShare app.</p></div>
+          <div data-panel="qr"><div data-x="qr" data-size="200"></div><p class="sm mt8">The provider scans this code with the NeighborBite app.</p></div>
           <div class="row gap8 wrap mt16" style="justify-content:center"><span class="tag"><i data-i="lock" class="sm"></i>Single-use</span><span class="tag"><i data-i="clock" class="sm"></i>Valid until 9:30 PM</span><span class="tag"><i data-i="eye" class="sm"></i>Don't share it before pickup</span></div>
         </div>
       </div>
@@ -2294,7 +2278,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
       <div class="card pad"><div class="lbl mb8">Context used</div><ul class="stack s8 sm"><li class="row"><i data-i="pin" class="sm g"></i>Anna Nagar · 5 km</li><li class="row"><i data-i="leaf" class="sm g"></i>Veg-only preference</li><li class="row"><i data-i="lock" class="sm g"></i>Only your data and public listings</li></ul></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;min-height:640px">
-      <div class="card-h"><div class="row gap12"><div class="ai-av"><i data-i="spark"></i></div><div><b>FoodShare Assistant</b><div class="xs muted">Answers from live listings and your own reservations</div></div></div><span class="tag ai">AI</span></div>
+      <div class="card-h"><div class="row gap12"><div class="ai-av"><i data-i="spark"></i></div><div><b>NeighborBite Assistant</b><div class="xs muted">Answers from live listings and your own reservations</div></div></div><span class="tag ai">AI</span></div>
       <div class="card-b chat" style="flex:1">
         <div class="msg me"><div class="bubble">Find vegetarian food near me</div></div>
         <div class="msg ai"><div class="ai-av"><i data-i="spark" class="sm"></i></div><div class="grow">
@@ -2364,14 +2348,14 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
 
 <section data-screen="admin-users" data-code="A02" data-group="Admin" data-title="User Management" data-shell="admin" data-nav="admin-users" data-route="/admin/users">
   <div class="page-h"><div><h1>Users</h1><p>12,480 registered · 41 suspended</p></div><button class="btn btn-outline btn-sm"><i data-i="download" class="sm"></i>Export</button></div>
-  <div class="row wrap gap8 mb16"><div class="input-ic" style="width:280px"><i data-i="search"></i><input class="input" style="height:36px" placeholder="Name, email, mobile or ID"></div><span class="chip on">All 12,480</span><span class="chip">Active 12,127</span><span class="chip">Unverified 312</span><span class="chip">Suspended 41</span><span class="chip">Flagged 6</span><select class="select ml-auto" style="width:150px;height:34px"><option>Newest first</option><option>Most reports</option><option>Most no-shows</option></select></div>
+  <div class="row wrap gap8 mb16"><div class="input-ic" style="width:280px"><i data-i="search"></i><input class="input" style="height:36px" placeholder="Name, email, mobile or ID"></div><span class="chip on">All 12,480</span><span class="chip">Active 12,127</span><span class="chip">Suspended 41</span><span class="chip">Flagged 6</span><select class="select ml-auto" style="width:150px;height:34px"><option>Newest first</option><option>Most reports</option><option>Most no-shows</option></select></div>
   <div class="split">
     <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>User</th><th>Joined</th><th class="num">Posts</th><th class="num">Pickups</th><th class="num">No-shows</th><th class="num">Reports</th><th>Status</th><th></th></tr></thead><tbody>
       <tr class="sel"><td><div class="cell-u"><span class="avatar sm a">VR</span><div>Vijay R. <span class="mono xs faint">#4412</span><small>vi•••@gmail.com</small></div></div></td><td>02 Nov</td><td class="num">0</td><td class="num">1</td><td class="num red">11</td><td class="num">3</td><td><b data-s="ACTIVE"></b></td><td class="right"><span class="prio h"><i data-i="zap" class="sm"></i>Flag</span></td></tr>
       <tr><td><div class="cell-u"><span class="avatar sm">AK</span><div>Arun Kumar <span class="mono xs faint">#1021</span><small>ar•••@example.com</small></div></div></td><td>Mar 2025</td><td class="num">24</td><td class="num">27</td><td class="num">1</td><td class="num">0</td><td><b data-s="ACTIVE"></b></td><td class="right"><button class="btn btn-ghost btn-xs">View</button></td></tr>
       <tr><td><div class="cell-u"><span class="avatar sm b">AR</span><div>Annapoorna Restaurant <span class="mono xs faint">#0877</span><small>Organisation</small></div></div></td><td>Jan 2025</td><td class="num">214</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td><b data-s="ACTIVE"></b></td><td class="right"><button class="btn btn-ghost btn-xs">View</button></td></tr>
       <tr><td><div class="cell-u"><span class="avatar sm v">MR</span><div>Meena R. <span class="mono xs faint">#2290</span><small>me•••@outlook.com</small></div></div></td><td>Jun 2025</td><td class="num">3</td><td class="num">12</td><td class="num">0</td><td class="num">0</td><td><b data-s="ACTIVE"></b></td><td class="right"><button class="btn btn-ghost btn-xs">View</button></td></tr>
-      <tr><td><div class="cell-u"><span class="avatar sm">LK</span><div>Lakshmi K. <span class="mono xs faint">#4475</span><small>+91 99•••</small></div></div></td><td>Today</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><b data-s="UNVERIFIED"></b></td><td class="right"><button class="btn btn-ghost btn-xs">View</button></td></tr>
+      <tr><td><div class="cell-u"><span class="avatar sm">LK</span><div>Lakshmi K. <span class="mono xs faint">#4475</span><small>+91 99•••</small></div></div></td><td>Today</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><b data-s="ACTIVE"></b></td><td class="right"><button class="btn btn-ghost btn-xs">View</button></td></tr>
       <tr><td><div class="cell-u"><span class="avatar sm a">SD</span><div>Suresh D. <span class="mono xs faint">#3991</span><small>su•••@yahoo.com</small></div></div></td><td>Aug 2025</td><td class="num">9</td><td class="num">2</td><td class="num">0</td><td class="num red">4</td><td><b data-s="SUSPENDED"></b></td><td class="right"><button class="btn btn-ghost btn-xs">Reactivate</button></td></tr>
     </tbody></table></div><div class="pager"><span>1–6 of 12,480</span><div class="pg"><a class="on">1</a><a>2</a><a>3</a><a>…</a><a>2080</a></div></div></div>
     <div class="card"><div class="card-h"><h3>Vijay R. <span class="mono xs faint">#4412</span></h3><b data-s="ACTIVE"></b></div><div class="card-b stack s16">
@@ -2642,7 +2626,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     COMPLETED: ["Completed", "violet"], CANCELLED: ["Cancelled", "red"], EXPIRED: ["Expired", "grey"],
     RESERVED: ["Reserved", "blue"], CANCELLED_BY_RECEIVER: ["Cancelled by receiver", "red"], CANCELLED_BY_PROVIDER: ["Cancelled by provider", "red"], CANCELLED_BY_POST: ["Post cancelled", "red"],
     OPEN: ["Open", "amber"], UNDER_REVIEW: ["Under review", "blue"], RESOLVED: ["Resolved", "green"], DISMISSED: ["Dismissed", "grey"],
-    ACTIVE: ["Active", "green"], SUSPENDED: ["Suspended", "red"], UNVERIFIED: ["Unverified", "amber"]
+    ACTIVE: ["Active", "green"], SUSPENDED: ["Suspended", "red"]
   };
   const PIN = { AVAILABLE: "#22c55e", PARTIALLY_RESERVED: "#f5b942", FULLY_RESERVED: "#6aaeff" };
   const badge = s => { const [l, c] = ST[s] || [s, "grey"]; return `<span class="badge b-${c}" title="${s}">${l}</span>`; };
@@ -2806,7 +2790,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   }
 
   /* ------------------------------ Shells ------------------------------ */
-  const LOGO = (href = "#landing") => `<a class="logo" href="${href}"><span class="logo-mark">${ic("leaf")}</span><span>FoodShare <b>AI</b></span></a>`;
+  const LOGO = (href = "#landing") => `<a class="logo" href="${href}"><span class="logo-mark">${ic("leaf")}</span><span>Neighbor<b>Bite</b></span></a>`;
   const USER_NAV = [
     ["", [["dashboard", "grid", "Dashboard"], ["available-food", "search", "Find food"], ["map-view", "map", "Map view"], ["post-food", "plus", "Post food"]]],
     ["My activity", [["my-posts", "box", "My food posts"], ["my-reservations", "ticket", "My reservations"], ["verify", "scan", "Verify pickup"], ["history", "history", "Food history"], ["reviews", "star", "Reviews & reports"]]],
@@ -2875,7 +2859,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
         <div><h5>Product</h5><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#available-food">Browse food</a></li><li><a href="#post-food">Post food</a></li><li><a href="#assistant">AI assistant</a></li></ul></div>
         <div><h5>Company</h5><ul><li><a href="#about">About</a></li><li>Partners</li><li>Careers</li><li>Contact</li></ul></div>
         <div><h5>Safety</h5><ul><li>Food safety guidelines</li><li><a href="#report-food">Report a problem</a></li><li>Terms</li><li>Privacy</li></ul></div>
-        <div class="legal"><span>© 2026 FoodShare AI · wireframe</span><span>Always check food before eating it. AI suggestions are not proof that food is safe.</span></div>
+        <div class="legal"><span>© 2026 NeighborBite · wireframe</span><span>Always check food before eating it. AI suggestions are not proof that food is safe.</span></div>
       </footer></div>`;
   }
   function shellAuth() {

@@ -1,0 +1,112 @@
+.qr-scan-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  background: #020302;
+
+  video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+
+    &.on {
+      opacity: 1;
+    }
+  }
+}
+
+// The green corners, with the rest of the picture dimmed.
+.qr-scan-frame {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.5);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--green);
+    border-radius: 16px;
+    clip-path: polygon(
+      0 0, 30% 0, 30% 4%, 4% 4%, 4% 30%, 0 30%, 0 70%, 4% 70%, 4% 96%, 30% 96%, 30% 100%, 70% 100%,
+      70% 96%, 96% 96%, 96% 70%, 100% 70%, 100% 30%, 96% 30%, 96% 4%, 70% 4%, 70% 0, 100% 0, 100% 100%, 0 100%
+    );
+  }
+}
+
+.qr-scan-line {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+  animation: qr-scan-move 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes qr-scan-move {
+  from {
+    top: 10%;
+  }
+  to {
+    top: 90%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-scan-line {
+    top: 50%;
+    animation: none;
+  }
+}
+
+.qr-scan-hint {
+  position: absolute;
+  bottom: 14px;
+  padding: 0 12px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  text-align: center;
+}
+
+.qr-scan-problem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  padding: 0 20px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+  text-align: center;
+}
+
+.qr-scan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+
+  span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.qr-scan-note {
+  margin-top: 8px;
+  color: var(--amber);
+  font-size: 12.5px;
+}

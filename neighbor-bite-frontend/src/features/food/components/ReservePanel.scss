@@ -1,0 +1,93 @@
+.reserve-form,
+.reserve-done {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reserve-field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.reserve-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  b {
+    color: var(--text);
+  }
+}
+
+.reserve-note {
+  color: var(--muted);
+  font-size: 12px;
+
+  &.center {
+    text-align: center;
+  }
+}
+
+.reserve-done-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--green-line);
+  border-radius: var(--r-sm);
+  background: var(--green-soft);
+
+  b {
+    color: var(--green-3);
+  }
+
+  p {
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 12.5px;
+  }
+}
+
+.reserve-done-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--green-ink);
+}
+
+.reserve-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+
+.reserve-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    color: var(--text);
+    font-weight: 500;
+  }
+}

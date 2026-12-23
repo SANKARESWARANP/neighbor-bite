@@ -1,0 +1,413 @@
+@use '../../../styles/variables' as vars;
+
+.profile-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1040px;
+}
+
+// ----- Header card -----
+.profile-hero {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.profile-cover {
+  height: 150px;
+  border-bottom: 1px solid var(--border);
+  background:
+    linear-gradient(135deg, rgba(34, 197, 94, 0.14), transparent 60%),
+    repeating-linear-gradient(135deg, #0f1511 0 9px, #0c110e 9px 18px);
+}
+
+.profile-hero-body {
+  padding: 0 18px 18px;
+}
+
+.profile-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -40px;
+}
+
+.profile-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+
+.profile-identity-text {
+  min-width: 0;
+  padding-bottom: 6px;
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.profile-hero-alert {
+  margin-top: 14px;
+}
+
+// Small pill, as .tag in the wireframe
+.profile-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+
+  &.ok {
+    border-color: rgba(34, 197, 94, 0.22);
+    background: var(--green-soft);
+    color: var(--green-3);
+  }
+}
+
+// ----- Tabs -----
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 40px;
+    margin-bottom: -1px;
+    padding: 0 14px;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &.on {
+      border-bottom-color: var(--green);
+      color: var(--green-3);
+    }
+  }
+
+  .n {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 11px;
+    line-height: 18px;
+  }
+
+  .on .n {
+    background: var(--green-soft);
+    color: var(--green-3);
+  }
+}
+
+// ----- Forms -----
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.profile-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.profile-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ----- Saved addresses -----
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.address-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.address-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    .icon {
+      color: var(--green);
+    }
+  }
+}
+
+.address-card-line {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.address-card-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.address-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: -9px;
+}
+
+.address-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 170px;
+  padding: 28px 20px;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--r);
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+
+  b {
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--green-line);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.address-add-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--faint);
+}
+
+.address-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.address-location-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+// ----- Preferences -----
+.profile-settings {
+  max-width: 720px;
+}
+
+.profile-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.profile-setting-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.profile-setting-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.profile-setting-ctl {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-radius {
+  width: 220px;
+
+  input {
+    flex: 1;
+    accent-color: var(--green);
+  }
+
+  b {
+    min-width: 44px;
+    color: var(--green-3);
+    text-align: right;
+  }
+}
+
+.profile-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-2);
+
+  button {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &.on {
+      background: var(--green-soft);
+      box-shadow: inset 0 0 0 1px var(--green-line);
+      color: var(--green-3);
+    }
+  }
+}
+
+.profile-settings-alert {
+  margin: 8px 0 16px;
+  max-width: 720px;
+}
+
+// ----- Loading placeholder -----
+.profile-skeleton {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+  animation: profile-shimmer 1.4s ease-in-out infinite;
+
+  &.hero {
+    height: 250px;
+  }
+
+  &.body {
+    height: 320px;
+  }
+}
+
+@keyframes profile-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+// ----- Smaller screens -----
+@media (max-width: 1000px) {
+  .address-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-cover {
+    height: 110px;
+  }
+
+  .profile-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .profile-grid-2,
+  .address-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-setting {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .profile-radius {
+    width: 100%;
+  }
+}

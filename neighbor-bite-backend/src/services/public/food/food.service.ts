@@ -14,6 +14,7 @@ import {
 import type { FoodPostStatus, ReservationStatus, UserRole } from "../../../models";
 import { AppError } from "../../../middleware/error_handler";
 import { deleteFoodImages, saveFoodImages } from "../../../middleware/upload";
+import { distanceKm, findOrigin } from "./food_feed.service";
 
 const HOUR_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -63,13 +64,17 @@ const ADDRESS_STATUSES: ReservationStatus[] = ["ACTIVE", "COMPLETED"];
 // GET /api/foods/:id. Closed posts (completed, cancelled, expired) stay visible
 // only to the owner, admins and people who reserved from them; for everyone
 // else they are "not found".
-export async function getFoodDetails(foodPostId: number, viewer?: Viewer) {
+export async function getFoodDetails(
+  foodPostId: number,
+  viewer?: Viewer,
+  device: { latitude: number | null; longitude: number | null } = { latitude: null, longitude: null },
+) {
   const post = await FoodPost.findByPk(foodPostId, {
     include: [
       { model: FoodCategory, as: "category", attributes: ["food_category_id", "name"] },
       { model: FoodImage, as: "images", attributes: ["food_image_id", "image_url", "sort_order"] },
       { model: Allergen, as: "allergens", attributes: ["allergen_id", "name"], through: { attributes: [] } },
-      { model: User, as: "owner", attributes: ["user_id", "display_name", "avatar_url"] },
+      { model: User, as: "owner", attributes: ["user_id", "display_name", "avatar_url", "status"] },
       {
         model: Address,
         as: "pickup_address",
@@ -129,21 +134,37 @@ export async function getFoodDetails(foodPostId: number, viewer?: Viewer) {
         longitude: Number(approximate_longitude),
       };
 
+  // Deactivated, suspended or deleted owners are hidden from everyone but admins.
+  const ownerActive = owner.status === "ACTIVE";
+  const hideOwner = !ownerActive && !isAdmin;
+
   const canReserve =
     viewer !== undefined &&
     !isOwner &&
+    ownerActive &&
     RESERVABLE_STATUSES.includes(post.status) &&
     post.available_quantity > 0 &&
     post.available_until.getTime() > Date.now() &&
     myReservation?.status !== "ACTIVE";
 
+  // Measured to the rounded spot, like the feed, so it never reveals the exact address.
+  const origin = await findOrigin(device, viewer?.id);
+  const distance_km =
+    origin && approximate_latitude != null && approximate_longitude != null
+      ? distanceKm(origin, {
+          latitude: Number(approximate_latitude),
+          longitude: Number(approximate_longitude),
+        })
+      : null;
+
   return {
     ...details,
+    distance_km,
     pickup,
     provider: {
       user_id: owner.user_id,
-      display_name: owner.display_name,
-      avatar_url: owner.avatar_url,
+      display_name: hideOwner ? "Inactive user" : owner.display_name,
+      avatar_url: hideOwner ? null : owner.avatar_url,
       rating: ratings?.average != null ? Math.round(Number(ratings.average) * 10) / 10 : null,
       review_count: Number(ratings?.count ?? 0),
     },

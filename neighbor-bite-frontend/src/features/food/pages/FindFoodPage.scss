@@ -1,0 +1,337 @@
+.feed-page {
+  max-width: 1180px;
+}
+
+.feed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  p {
+    margin-top: 4px;
+    color: var(--muted);
+  }
+}
+
+.feed-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--text-2);
+  font-size: 13px;
+
+  .icon {
+    color: var(--green);
+  }
+
+  .feed-link {
+    margin-left: 6px;
+  }
+}
+
+.feed-link {
+  color: var(--green-3);
+  font-weight: 600;
+  text-decoration: underline;
+
+  &:disabled {
+    color: var(--muted);
+    text-decoration: none;
+  }
+}
+
+.feed-alert {
+  margin-bottom: 14px;
+}
+
+.feed-alert-body {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.feed-muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+// ----- Search row -----
+.feed-search {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.feed-search-input {
+  flex: 1;
+  min-width: 0;
+
+  // Hide the browser's own clear button; we have one.
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.feed-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--muted);
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.feed-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-3);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+// ----- Quick filter chips -----
+.feed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.feed-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: var(--green-line);
+  }
+
+  &.on {
+    border-color: var(--green-line);
+    background: var(--green-soft);
+    color: var(--green-3);
+  }
+}
+
+.feed-grow {
+  flex: 1;
+}
+
+.feed-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  select {
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--r-sm);
+    background: var(--bg-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+  }
+}
+
+// ----- Food type (drawer) -----
+.feed-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-2);
+
+  button {
+    display: inline-flex;
+    flex: 1;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+
+    &.on {
+      background: var(--green-soft);
+      box-shadow: inset 0 0 0 1px var(--green-line);
+      color: var(--green-3);
+    }
+  }
+}
+
+// ----- Results -----
+.feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  transition: opacity 0.15s ease;
+
+  &.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+.feed-skeleton {
+  height: 340px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+  background-size: 200% 100%;
+  animation: feed-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes feed-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.feed-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.feed-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  button {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-2);
+    font-size: 13px;
+
+    &:hover:not(:disabled) {
+      border-color: var(--border-2);
+    }
+
+    &.on {
+      border-color: var(--green-line);
+      background: var(--green-soft);
+      color: var(--green-3);
+      font-weight: 600;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.feed-gap {
+  padding: 0 4px;
+}
+
+.feed-empty {
+  max-width: 520px;
+  margin: 24px auto 0;
+  padding: 32px 24px;
+  border: 1px dashed var(--border-2);
+  border-radius: var(--r);
+  text-align: center;
+
+  &.is-loading {
+    opacity: 0.55;
+  }
+
+  h3 {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+}
+
+.feed-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.feed-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .feed-head .btn {
+    display: none;
+  }
+
+  .feed-grow {
+    display: none;
+  }
+
+  .feed-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

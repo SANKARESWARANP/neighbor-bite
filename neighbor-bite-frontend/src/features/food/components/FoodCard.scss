@@ -1,0 +1,136 @@
+.food-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-2);
+    transform: translateY(-1px);
+  }
+}
+
+.food-card-img {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(34, 197, 94, 0.07), transparent 55%),
+    repeating-linear-gradient(135deg, #0f1511 0 9px, #0c110e 9px 18px);
+  color: var(--faint);
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.food-card-veg,
+.food-card-status,
+.food-card-pill {
+  position: absolute;
+  z-index: 1;
+}
+
+.food-card-veg {
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.food-card-status {
+  top: 10px;
+  right: 10px;
+
+  .status-badge {
+    background: rgba(10, 14, 12, 0.82);
+    backdrop-filter: blur(4px);
+  }
+}
+
+.food-card-pill {
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(10, 14, 12, 0.78);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.food-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.food-card-title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a:hover {
+    color: var(--green-3);
+  }
+}
+
+.food-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  span + span::before {
+    content: '·';
+    margin: 0 6px;
+    color: var(--faint);
+  }
+}
+
+.food-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  b {
+    color: var(--text);
+  }
+}
+
+.food-card-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+
+  &.soon {
+    color: var(--amber);
+    font-weight: 600;
+  }
+}

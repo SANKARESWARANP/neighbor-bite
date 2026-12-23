@@ -2,8 +2,12 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../../../middleware/auth_middleware";
 import { AppError } from "../../../middleware/error_handler";
 import { createFoodPost, getFoodDetails } from "../../../services/public/food/food.service";
-
-// The request is multipart/form-data, so every field arrives as text.
+import {
+  listFoodPosts,
+  MAX_RADIUS_KM,
+  type FeedSort,
+  type VegFilter,
+} from "../../../services/public/food/food_feed.service";
 
 function requiredText(value: unknown, field: string, max: number) {
   if (typeof value !== "string" || !value.trim()) {
@@ -87,6 +91,64 @@ export const createFood = async (req: AuthenticatedRequest, res: Response) => {
 
 export const getFood = async (req: AuthenticatedRequest, res: Response) => {
   const foodPostId = wholeNumber(req.params.id, "id", 1, 2147483647);
-  const post = await getFoodDetails(foodPostId, req.user);
+  // Optional ?lat&lng: the device's position, for the distance.
+  const latitude = queryNumber(req.query.lat, "lat", -90, 90);
+  const longitude = queryNumber(req.query.lng, "lng", -180, 180);
+  const device = latitude !== null && longitude !== null ? { latitude, longitude } : { latitude: null, longitude: null };
+  const post = await getFoodDetails(foodPostId, req.user, device);
   return res.status(200).json({ data: post });
+};
+
+const SORTS: FeedSort[] = ["nearest", "recent", "deadline", "quantity"];
+const VEG_FILTERS: VegFilter[] = ["all", "veg", "nonveg"];
+
+function queryText(value: unknown) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function queryNumber(value: unknown, field: string, min: number, max: number) {
+  const text = queryText(value);
+  if (text === null) return null;
+  const number = Number(text);
+  if (!Number.isFinite(number) || number < min || number > max) {
+    throw new AppError(400, `${field} must be a number between ${min} and ${max}`);
+  }
+  return number;
+}
+
+function oneOf<T extends string>(value: unknown, field: string, allowed: T[]) {
+  const text = queryText(value);
+  if (text === null) return null;
+  if (!allowed.includes(text as T)) {
+    throw new AppError(400, `${field} must be one of: ${allowed.join(", ")}`);
+  }
+  return text as T;
+}
+
+export const listFoods = async (req: AuthenticatedRequest, res: Response) => {
+  const query = req.query;
+  const latitude = queryNumber(query.lat, "lat", -90, 90);
+  const longitude = queryNumber(query.lng, "lng", -180, 180);
+  if ((latitude === null) !== (longitude === null)) {
+    throw new AppError(400, "Send both lat and lng, or neither");
+  }
+
+  const result = await listFoodPosts(
+    {
+      q: queryText(query.q)?.slice(0, 100) ?? null,
+      category_ids: idList(queryText(query.category) ?? undefined, "category"),
+      veg: oneOf(query.veg, "veg", VEG_FILTERS),
+      radius_km: queryNumber(query.radius, "radius", 1, MAX_RADIUS_KM),
+      available_now: query.available !== "false",
+      exclude_allergen_ids: idList(queryText(query.exclude_allergens) ?? undefined, "exclude_allergens"),
+      sort: oneOf(query.sort, "sort", SORTS) ?? "nearest",
+      page: Math.floor(queryNumber(query.page, "page", 1, 10000) ?? 1),
+      limit: Math.floor(queryNumber(query.limit, "limit", 1, 48) ?? 9),
+      latitude,
+      longitude,
+    },
+    req.user?.id,
+  );
+
+  return res.status(200).json({ data: result });
 };

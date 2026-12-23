@@ -1,0 +1,135 @@
+.feed-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, 0.55);
+  animation: feed-fade 0.15s ease;
+}
+
+.feed-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100%);
+  height: 100%;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  animation: feed-slide 0.2s ease;
+}
+
+.feed-drawer-head,
+.feed-drawer-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+.feed-drawer-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+
+  h2 {
+    font-size: 17px;
+  }
+}
+
+.feed-drawer-foot {
+  border-top: 1px solid var(--border);
+}
+
+.feed-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px;
+}
+
+.feed-fgroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+
+  h4 {
+    display: flex;
+    justify-content: space-between;
+    color: var(--faint);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+.feed-fgroup-value {
+  color: var(--green-3);
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.feed-radios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--green);
+  }
+
+  &:has(input:disabled) {
+    color: var(--faint);
+    cursor: not-allowed;
+  }
+}
+
+.feed-range {
+  width: 100%;
+  accent-color: var(--green);
+}
+
+.feed-range-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.feed-chip-exclude.on {
+  border-color: var(--red);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+@keyframes feed-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes feed-slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .feed-drawer {
+    width: 100%;
+    border-left: 0;
+  }
+}

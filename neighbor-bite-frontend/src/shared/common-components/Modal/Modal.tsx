@@ -22,7 +22,6 @@ export const Modal: React.FC<ModalProps> = ({
   iconVariant,
   className = '',
 }) => {
-  // Listen for 'Escape' key press to close modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -32,7 +31,6 @@ export const Modal: React.FC<ModalProps> = ({
 
     if (isOpen) {
       document.addEventListener('keydown', handleKeyDown);
-      // Prevent body scrolling while modal is open
       document.body.style.overflow = 'hidden';
     }
 
@@ -48,7 +46,6 @@ export const Modal: React.FC<ModalProps> = ({
     <div
       className="modal-overlay"
       onClick={(e) => {
-        // Close modal when clicking directly on overlay background
         if (e.target === e.currentTarget) {
           onClose();
         }

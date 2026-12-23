@@ -1,0 +1,103 @@
+@use '../../../styles/variables' as vars;
+
+// Dialog styles from the wireframe (.modal, .modal-h, .modal-b, .modal-f).
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh 16px 16px;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 480px;
+  border: 1px solid var(--border-2, vars.$border-2);
+  border-radius: 16px;
+  background: var(--surface, vars.$surface);
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+
+  &.modal-wide {
+    max-width: 620px;
+  }
+}
+
+.modal-header-icon-wrap {
+  padding: 20px 20px 0;
+}
+
+.modal-status-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  &.icon-success {
+    background: var(--green-soft, vars.$green-soft);
+    color: var(--green, vars.$green);
+  }
+
+  &.icon-danger {
+    background: var(--red-soft, vars.$red-soft);
+    color: var(--red, vars.$red);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 0;
+}
+
+.modal-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.modal-close-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  border-radius: 8px;
+  color: var(--muted, vars.$muted);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--surface-2, vars.$surface-2);
+    color: var(--text, vars.$text);
+  }
+}
+
+.modal-body {
+  padding: 16px 20px;
+  font-size: 13.5px;
+  color: var(--text-2, vars.$text-2);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border, vars.$border);
+}

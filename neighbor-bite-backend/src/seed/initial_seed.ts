@@ -4,9 +4,12 @@
 //   ADMIN_EMAIL     required
 //   ADMIN_PASSWORD  required, 8 to 128 characters
 //   ADMIN_NAME      optional, defaults to "Admin"
+//   USER_EMAIL      required
+//   USER_PASSWORD   required, 8 to 128 characters
+//   USER_NAME       optional, defaults to "User"
 
 import bcrypt from "bcrypt";
-import { Allergen, FoodCategory, sequelize, User } from "../models";
+import { Allergen, FoodCategory, sequelize, User, type UserRole } from "../models";
 import { connectRedis, disconnectRedis } from "../config/redis/redis";
 import { clearCatalogCache } from "../services/public/catalog/catalog.service";
 
@@ -22,24 +25,26 @@ const CATEGORIES = [
 
 const ALLERGENS = ["Milk", "Tree nuts", "Peanuts", "Eggs", "Gluten", "Soy", "Fish", "Shellfish", "Sesame"];
 
-async function seedAdmin() {
-  const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD ?? "";
-  const displayName = process.env.ADMIN_NAME?.trim() || "Admin";
+// Seeds one account from <PREFIX>_EMAIL, <PREFIX>_PASSWORD and <PREFIX>_NAME.
+async function seedAccount(prefix: "ADMIN" | "USER", role: UserRole, defaultName: string) {
+  const email = (process.env[`${prefix}_EMAIL`] ?? "").trim().toLowerCase();
+  const password = process.env[`${prefix}_PASSWORD`] ?? "";
+  const displayName = process.env[`${prefix}_NAME`]?.trim() || defaultName;
+  const label = role === "ADMIN" ? "Admin" : "User";
 
   if (!email || !password) {
-    throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD in .env");
+    throw new Error(`Set ${prefix}_EMAIL and ${prefix}_PASSWORD in .env`);
   }
   if (password.length < 8 || password.length > 128) {
-    throw new Error("ADMIN_PASSWORD must be between 8 and 128 characters");
+    throw new Error(`${prefix}_PASSWORD must be between 8 and 128 characters`);
   }
 
   const existing = await User.findOne({ where: { email } });
   if (existing) {
-    if (existing.role !== "ADMIN") {
+    if (existing.role !== role) {
       throw new Error(`${email} already exists as a ${existing.role} account`);
     }
-    console.log(`Admin ${email} already exists`);
+    console.log(`${label} ${email} already exists`);
     return;
   }
 
@@ -47,11 +52,11 @@ async function seedAdmin() {
     email,
     password_hash: await bcrypt.hash(password, 12),
     display_name: displayName,
-    role: "ADMIN",
+    role,
     status: "ACTIVE",
     email_verified_at: new Date(),
   });
-  console.log(`Admin ${email} created`);
+  console.log(`${label} ${email} created`);
 }
 
 async function seedCategories() {
@@ -78,7 +83,8 @@ async function seedAllergens() {
 async function main() {
   await sequelize.authenticate();
   await sequelize.sync(); // creates missing tables only; never changes or drops existing ones
-  await seedAdmin();
+  await seedAccount("ADMIN", "ADMIN", "Admin");
+  await seedAccount("USER", "USER", "User");
   await seedCategories();
   await seedAllergens();
   await clearCachedCatalog();

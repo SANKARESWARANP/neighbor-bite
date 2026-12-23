@@ -46,18 +46,17 @@ async function start_server() {
         process.exit(1);
     }
 
-    try {
-        await connectRedis();
-    } catch (error) {
-        console.error("Unable to connect to Redis:", error instanceof Error ? error.message : error);
-        process.exit(1);
-    }
+    // try {
+    //     await connectRedis();
+    // } catch (error) {
+    //     console.error("Unable to connect to Redis:", error instanceof Error ? error.message : error);
+    //     process.exit(1);
+    // }
 
     const server = app.listen(port, () => {
         console.log(`server is running on ${port}`)
     })
 
-    // On Ctrl+C or a nodemon restart, stop taking requests, then close Redis and MySQL.
     const shutdown = () => {
         server.close(async () => {
             await disconnectRedis();

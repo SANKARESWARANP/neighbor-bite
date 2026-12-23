@@ -10,6 +10,9 @@ export class AppError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly code?: string,
+    /** Optional extra fields for the response, e.g. { available_quantity: 2 } */
+    public readonly extra?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "AppError";
@@ -40,7 +43,11 @@ export function errorHandler(
   }
 
   if (error instanceof AppError) {
-    return res.status(error.status).json({ message: error.message });
+    return res.status(error.status).json({
+      message: error.message,
+      ...(error.code ? { code: error.code } : {}),
+      ...error.extra,
+    });
   }
 
   if (error instanceof MulterError) {

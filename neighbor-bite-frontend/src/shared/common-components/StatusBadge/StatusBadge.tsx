@@ -42,7 +42,8 @@ const STATUS_MAP: Record<string, StatusConfig> = {
   CANCELLED: { color: 'red', label: 'Cancelled' },
   EXPIRED: { color: 'grey', label: 'Expired' },
 
-  // Reservation statuses
+  // Reservation statuses (ACTIVE is what the API sends for a live reservation)
+  ACTIVE: { color: 'blue', label: 'Reserved' },
   RESERVED: { color: 'blue', label: 'Reserved' },
   CANCELLED_BY_RECEIVER: { color: 'red', label: 'Cancelled by receiver' },
   CANCELLED_BY_PROVIDER: { color: 'red', label: 'Cancelled by provider' },

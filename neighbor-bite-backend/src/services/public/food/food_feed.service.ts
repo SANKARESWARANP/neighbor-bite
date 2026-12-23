@@ -5,8 +5,6 @@ import type { FoodPostStatus } from "../../../models";
 
 export type FeedSort = "nearest" | "recent" | "deadline" | "quantity";
 export type VegFilter = "all" | "veg" | "nonveg";
-
-/** What the client asked for. Anything left out falls back to the user's saved preferences. */
 export interface FeedQuery {
   q: string | null;
   category_ids: number[];
@@ -17,7 +15,6 @@ export interface FeedQuery {
   sort: FeedSort;
   page: number;
   limit: number;
-  /** A location sent by the device; otherwise the viewer's default address is used. */
   latitude: number | null;
   longitude: number | null;
 }

@@ -27,10 +27,6 @@ export type ReservationTab = keyof typeof RESERVATION_TABS;
 // The exact pickup address is shown while the reservation is live or done.
 const EXACT_ADDRESS_STATUSES: ReservationStatus[] = ["ACTIVE", "COMPLETED"];
 
-/**
- * There is no background job yet, so overdue reservations are marked EXPIRED
- * whenever they are read. Nothing is released: the post's deadline has passed too.
- */
 export async function expireOverdue(where: WhereOptions) {
   await Reservation.update(
     { status: "EXPIRED", otp_hash: null, qr_nonce_hash: null },

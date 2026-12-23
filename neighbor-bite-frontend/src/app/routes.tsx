@@ -17,8 +17,6 @@ import PostFoodPage from "../features/food/pages/PostFoodPage";
 import FindFoodPage from "../features/food/pages/FindFoodPage";
 import FoodDetailsPage from "../features/food/pages/FoodDetailsPage";
 
-// Temporary placeholder until the real feature pages are built.
-// Shows who is logged in, so login, refresh and logout can be tested.
 function Placeholder({ title }: { title: string }) {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();

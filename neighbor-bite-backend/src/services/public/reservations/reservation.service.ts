@@ -28,11 +28,8 @@ export interface ReservationResult {
   };
 }
 
-// Status after the quantities change. Only open posts are recomputed;
-// a cancelled or expired post keeps its status.
 export function nextPostStatus(post: FoodPost): FoodPostStatus {
   if (!OPEN_STATUSES.includes(post.status)) return post.status;
-  // Everything has been picked up: nothing left to reserve or collect.
   if (post.available_quantity === 0 && post.reserved_quantity === 0) return "COMPLETED";
   if (post.available_quantity === 0) return "FULLY_RESERVED";
   if (post.reserved_quantity === 0 && post.collected_quantity === 0) return "AVAILABLE";

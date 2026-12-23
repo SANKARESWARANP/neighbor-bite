@@ -3,15 +3,23 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { Op, UniqueConstraintError, type Transaction } from "sequelize";
 import {
+  AuditLog,
+  PasswordHistory,
   RefreshToken,
   sequelize,
   User,
   VerificationCode,
+  type UserStatus,
 } from "../../../models";
 import { sendMail } from "../../../config/mail.config";
 import { env } from "../../../config/env";
+import {
+  clearFailedLogins,
+  getLockout,
+  recordFailedLogin,
+} from "./login_attempts";
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -26,6 +34,12 @@ function toSafeUser(user: User) {
 }
 
 const REFRESH_TOKEN_DAYS = 7;
+const RESET_CODE_TTL_MINUTES = 10;
+const CAN_RESET_STATUSES: UserStatus[] = ["ACTIVE", "DEACTIVATED"];
+const MAX_CODE_ATTEMPTS = 5;
+// A new password must differ from this many recent passwords (the current
+// one included), so PASSWORD_HISTORY_COUNT - 1 old hashes are kept.
+export const PASSWORD_HISTORY_COUNT = 3;
 
 // Only the hash of a refresh token is stored in the database.
 const hashToken = (token: string) =>
@@ -34,10 +48,6 @@ const hashToken = (token: string) =>
 // Used by login and refresh: a 15-minute JWT access token plus a new
 // 7-day refresh token saved in the refresh_tokens table.
 async function createTokens(user: User, transaction?: Transaction) {
-  const accessToken = jwt.sign({ userId: user.user_id, role: user.role }, env.jwtAccessSecret, {
-    expiresIn: "15m",
-  });
-
   const refreshToken = crypto.randomBytes(48).toString("base64url");
   const refreshTokenExpiresAt = new Date(
     Date.now() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000,
@@ -50,6 +60,14 @@ async function createTokens(user: User, transaction?: Transaction) {
       expires_at: refreshTokenExpiresAt,
     },
     { transaction },
+  );
+
+  // sid = this login's refresh token row, so /api/me/sessions can tell which
+  // session is the current one. It changes each time the session is refreshed.
+  const accessToken = jwt.sign(
+    { userId: user.user_id, role: user.role, sid: saved.refresh_token_id },
+    env.jwtAccessSecret,
+    { expiresIn: "15m" },
   );
 
   return {
@@ -77,54 +95,79 @@ export async function registerUser(input: RegisterUserInput) {
   });
 
   if (existingUser) {
-    return null;
+    return { status: "ALREADY_EXISTS" as const };
   }
 
   const password_hash = await bcrypt.hash(input.password, 12);
 
   try {
-    const user = await User.create({
-      email,
-      phone,
-      password_hash,
-      display_name,
+    // There is no verification step: a new account is active straight away
+    // and the user is logged in, so the user and the first tokens are
+    // created together.
+    const { user, tokens } = await sequelize.transaction(async (transaction) => {
+      const created = await User.create(
+        { email, phone, password_hash, display_name },
+        { transaction },
+      );
+      return { user: created, tokens: await createTokens(created, transaction) };
     });
 
-    try {
-      await sendEmailVerificationCode(user);
-    } catch (error) {
-      console.error("Sending verification email failed:", error);
-    }
-
-    return toSafeUser(user);
+    return { status: "OK" as const, ...tokens, user: toSafeUser(user) };
   } catch (error) {
     if (error instanceof UniqueConstraintError) {
-      return null;
+      return { status: "ALREADY_EXISTS" as const };
     }
     throw error;
   }
 }
 
-export async function loginUser(email: string, password: string) {
+export async function loginUser(email: string, password: string, ip: string) {
+  const lockedForSeconds = await getLockout(email, ip);
+  if (lockedForSeconds !== null) {
+    return { status: "LOCKED" as const, retryAfterSeconds: lockedForSeconds };
+  }
+
   const user = await User.findOne({
     where: { email: email.trim().toLowerCase() },
   });
 
+  // Unknown emails count as failures too, so the response doesn't reveal
+  // whether an account exists.
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    return { status: "INVALID_CREDENTIALS" as const };
+    const { attemptsLeft, retryAfterSeconds } = await recordFailedLogin(email, ip);
+    if (retryAfterSeconds !== null) {
+      return { status: "LOCKED" as const, retryAfterSeconds };
+    }
+    return { status: "INVALID_CREDENTIALS" as const, attemptsLeft };
+  }
+
+  await clearFailedLogins(email, ip);
+
+  // Logging in to a deactivated account reactivates it (wireframe U26).
+  const reactivated = user.status === "DEACTIVATED";
+  if (reactivated) {
+    await sequelize.transaction(async (transaction) => {
+      await user.update({ status: "ACTIVE" }, { transaction });
+      await AuditLog.create(
+        {
+          actor_user_id: user.user_id,
+          action: "ACCOUNT_REACTIVATED",
+          entity_type: "user",
+          entity_id: user.user_id,
+          ip_address: ip,
+        },
+        { transaction },
+      );
+    });
   }
 
   if (user.status !== "ACTIVE") {
     return { status: "SUSPENDED" as const };
   }
 
-  if (!user.email_verified_at) {
-    return { status: "EMAIL_NOT_VERIFIED" as const };
-  }
-
   const tokens = await createTokens(user);
 
-  return { status: "OK" as const, ...tokens, user: toSafeUser(user) };
+  return { status: "OK" as const, ...tokens, user: toSafeUser(user), reactivated };
 }
 
 export async function refreshSession(refreshToken: string) {
@@ -176,7 +219,8 @@ export async function requestPasswordReset(email: string) {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({ where: { email: normalizedEmail } });
 
-  if (!user || user.status !== "ACTIVE") {
+  // Deactivated users may reset too; logging in afterwards reactivates them.
+  if (!user || !CAN_RESET_STATUSES.includes(user.status)) {
     return null;
   }
 
@@ -193,7 +237,7 @@ export async function requestPasswordReset(email: string) {
 
   const code = crypto.randomInt(100000, 1000000).toString();
   const code_hash = await bcrypt.hash(code, 10);
-  const expires_at = new Date(Date.now() + 15 * 60 * 1000);
+  const expires_at = new Date(Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000);
 
   await VerificationCode.create({
     user_id: user.user_id,
@@ -214,7 +258,7 @@ export async function requestPasswordReset(email: string) {
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
         <h2 style="margin: 0 0 16px;">Password reset</h2>
         <p>Hi ${escapeHtml(user.display_name ?? "")},</p>
-        <p>Use the code below to reset your password. It expires in 15 minutes.</p>
+        <p>Use the code below to reset your password. It expires in ${RESET_CODE_TTL_MINUTES} minutes.</p>
         <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; margin: 24px 0;">${code}</p>
         <p style="color: #666; font-size: 13px;">If you didn't request this, you can ignore this email.</p>
       </div>
@@ -232,7 +276,7 @@ export async function resetUserPassword(
   const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({ where: { email: normalizedEmail } });
 
-  if (!user || user.status !== "ACTIVE") {
+  if (!user || !CAN_RESET_STATUSES.includes(user.status)) {
     return { status: "INVALID_CODE" as const };
   }
 
@@ -245,113 +289,7 @@ export async function resetUserPassword(
     order: [["verification_code_id", "DESC"]],
   });
 
-  if (!record || record.expires_at < new Date() || record.attempts >= 5) {
-    return { status: "INVALID_CODE" as const };
-  }
-
-  const isMatch = await bcrypt.compare(code.trim(), record.code_hash);
-  if (!isMatch) {
-    const nextAttempts = record.attempts + 1;
-    await record.update({
-      attempts: nextAttempts,
-      ...(nextAttempts >= 5 ? { used_at: new Date() } : {}),
-    });
-    return { status: "INVALID_CODE" as const };
-  }
-
-  const password_hash = await bcrypt.hash(newPassword, 12);
-
-  await sequelize.transaction(async (transaction) => {
-    await record.update({ used_at: new Date() }, { transaction });
-    await user.update({ password_hash }, { transaction });
-    await RefreshToken.update(
-      { revoked_at: new Date() },
-      { where: { user_id: user.user_id, revoked_at: null }, transaction },
-    );
-  });
-
-  return { status: "OK" as const };
-}
-
-// ---------------------------------------------------------------------------
-// Email verification
-// ---------------------------------------------------------------------------
-
-const EMAIL_CODE_TTL_MINUTES = 10;
-const EMAIL_CODE_RESEND_COOLDOWN_SECONDS = 60;
-const MAX_CODE_ATTEMPTS = 5;
-
-async function sendEmailVerificationCode(user: User) {
-  const email = user.email;
-
-  await VerificationCode.update(
-    { used_at: new Date() },
-    { where: { destination: email, purpose: "VERIFY_EMAIL", used_at: null } },
-  );
-
-  const code = crypto.randomInt(100000, 1000000).toString();
-  const code_hash = await bcrypt.hash(code, 10);
-  const expires_at = new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60 * 1000);
-
-  await VerificationCode.create({
-    user_id: user.user_id,
-    destination: email,
-    purpose: "VERIFY_EMAIL",
-    code_hash,
-    expires_at,
-  });
-
-  if (!env.isProduction) {
-    console.info(`[DEV] Email verification code for ${email}: ${code}`);
-  }
-
-  await sendMail({
-    to: email,
-    subject: "Verify your email",
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
-        <h2 style="margin: 0 0 16px;">Verify your email</h2>
-        <p>Hi ${escapeHtml(user.display_name ?? "")},</p>
-        <p>Use the code below to verify your email address. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.</p>
-        <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; margin: 24px 0;">${code}</p>
-        <p style="color: #666; font-size: 13px;">If you didn't create an account, you can ignore this email.</p>
-      </div>
-    `,
-  });
-
-  return { expiresAt: expires_at };
-}
-
-export async function verifyEmailCode(email: string, code: string) {
-  const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ where: { email: normalizedEmail } });
-
-  if (!user) {
-    return { status: "INVALID_CODE" as const };
-  }
-
-  if (user.status !== "ACTIVE") {
-    return { status: "SUSPENDED" as const };
-  }
-
-  if (user.email_verified_at) {
-    return { status: "ALREADY_VERIFIED" as const };
-  }
-
-  const record = await VerificationCode.findOne({
-    where: {
-      destination: normalizedEmail,
-      purpose: "VERIFY_EMAIL",
-      used_at: null,
-    },
-    order: [["verification_code_id", "DESC"]],
-  });
-
-  if (
-    !record ||
-    record.expires_at < new Date() ||
-    record.attempts >= MAX_CODE_ATTEMPTS
-  ) {
+  if (!record || record.expires_at < new Date() || record.attempts >= MAX_CODE_ATTEMPTS) {
     return { status: "INVALID_CODE" as const };
   }
 
@@ -365,42 +303,116 @@ export async function verifyEmailCode(email: string, code: string) {
     return { status: "INVALID_CODE" as const };
   }
 
-  const tokens = await sequelize.transaction(async (transaction) => {
-    const now = new Date();
-    await record.update({ used_at: now }, { transaction });
-    await user.update({ email_verified_at: now }, { transaction });
-    return createTokens(user, transaction);
-  });
-
-  return { status: "OK" as const, ...tokens, user: toSafeUser(user) };
-}
-
-export async function resendEmailVerificationCode(email: string) {
-  const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ where: { email: normalizedEmail } });
-
-  if (!user || user.status !== "ACTIVE" || user.email_verified_at) {
-    return { status: "OK" as const };
+  // The code stays unused here, so the user can pick another password and retry.
+  if (await isRecentPassword(user, newPassword)) {
+    return { status: "PASSWORD_REUSED" as const };
   }
 
-  const latest = await VerificationCode.findOne({
-    where: { destination: normalizedEmail, purpose: "VERIFY_EMAIL" },
-    order: [["verification_code_id", "DESC"]],
+  const password_hash = await bcrypt.hash(newPassword, 12);
+
+  await sequelize.transaction(async (transaction) => {
+    await record.update({ used_at: new Date() }, { transaction });
+    await PasswordHistory.create(
+      { user_id: user.user_id, password_hash: user.password_hash },
+      { transaction },
+    );
+    await user.update({ password_hash }, { transaction });
+    await pruneOldPasswords(user.user_id, transaction);
+    await RefreshToken.update(
+      { revoked_at: new Date() },
+      { where: { user_id: user.user_id, revoked_at: null }, transaction },
+    );
   });
-
-  if (latest) {
-    const elapsedSeconds = (Date.now() - latest.created_at.getTime()) / 1000;
-    if (elapsedSeconds < EMAIL_CODE_RESEND_COOLDOWN_SECONDS) {
-      return {
-        status: "COOLDOWN" as const,
-        retryAfterSeconds: Math.ceil(
-          EMAIL_CODE_RESEND_COOLDOWN_SECONDS - elapsedSeconds,
-        ),
-      };
-    }
-  }
-
-  await sendEmailVerificationCode(user);
 
   return { status: "OK" as const };
+}
+
+// Logged-in password change. Logs out every other session; the session in
+// keepSessionId (the caller's) stays logged in.
+export async function changeUserPassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string,
+  keepSessionId: number | undefined,
+) {
+  const user = await User.findByPk(userId);
+  if (!user || user.status !== "ACTIVE") {
+    return { status: "NOT_FOUND" as const };
+  }
+
+  if (!(await bcrypt.compare(currentPassword, user.password_hash))) {
+    return { status: "WRONG_PASSWORD" as const };
+  }
+
+  if (await isRecentPassword(user, newPassword)) {
+    return { status: "PASSWORD_REUSED" as const };
+  }
+
+  const password_hash = await bcrypt.hash(newPassword, 12);
+
+  await sequelize.transaction(async (transaction) => {
+    await PasswordHistory.create(
+      { user_id: user.user_id, password_hash: user.password_hash },
+      { transaction },
+    );
+    await user.update({ password_hash }, { transaction });
+    await pruneOldPasswords(user.user_id, transaction);
+    await RefreshToken.update(
+      { revoked_at: new Date() },
+      {
+        where: {
+          user_id: user.user_id,
+          revoked_at: null,
+          ...(keepSessionId ? { refresh_token_id: { [Op.ne]: keepSessionId } } : {}),
+        },
+        transaction,
+      },
+    );
+  });
+
+  return { status: "OK" as const };
+}
+
+// ---------------------------------------------------------------------------
+// Password history
+// ---------------------------------------------------------------------------
+
+const NEWEST_FIRST: [string, string][] = [
+  ["created_at", "DESC"],
+  ["password_history_id", "DESC"],
+];
+
+/** True when the password matches the current one or one of the recent old ones. */
+async function isRecentPassword(user: User, password: string) {
+  const previous = await PasswordHistory.findAll({
+    where: { user_id: user.user_id },
+    order: NEWEST_FIRST,
+    limit: PASSWORD_HISTORY_COUNT - 1,
+  });
+
+  const hashes = [user.password_hash, ...previous.map((row) => row.password_hash)];
+  for (const hash of hashes) {
+    if (await bcrypt.compare(password, hash)) return true;
+  }
+  return false;
+}
+
+/** Keeps only the old hashes that isRecentPassword still checks. */
+async function pruneOldPasswords(userId: number, transaction: Transaction) {
+  const stale = await PasswordHistory.findAll({
+    attributes: ["password_history_id"],
+    where: { user_id: userId },
+    order: NEWEST_FIRST,
+    offset: PASSWORD_HISTORY_COUNT - 1,
+    // MySQL needs a LIMIT whenever OFFSET is used
+    limit: 1000,
+    transaction,
+  });
+
+  if (stale.length > 0) {
+    await PasswordHistory.destroy({
+      where: { password_history_id: stale.map((row) => row.password_history_id) },
+      transaction,
+    });
+  }
 }

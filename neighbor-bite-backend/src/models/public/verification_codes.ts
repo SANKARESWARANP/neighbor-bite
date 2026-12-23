@@ -5,7 +5,8 @@ import type { User } from "./users.js";
 export type VerificationPurpose =
   | "VERIFY_EMAIL"
   | "VERIFY_PHONE"
-  | "RESET_PASSWORD";
+  | "RESET_PASSWORD"
+  | "DELETE_ACCOUNT";
 
 export class VerificationCode extends Model {
   declare verification_code_id: number;
@@ -46,7 +47,7 @@ VerificationCode.init(
       type: DataTypes.STRING(50),
       allowNull: false,
       validate: {
-        isIn: [["VERIFY_EMAIL", "VERIFY_PHONE", "RESET_PASSWORD"]],
+        isIn: [["VERIFY_EMAIL", "VERIFY_PHONE", "RESET_PASSWORD", "DELETE_ACCOUNT"]],
       },
     },
     code_hash: {

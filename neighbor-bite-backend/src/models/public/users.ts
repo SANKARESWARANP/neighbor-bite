@@ -7,7 +7,9 @@ import type { UserPreference } from "./user_preferences.js";
 import type { VerificationCode } from "./verification_codes.js";
 
 export type UserRole = "USER" | "ADMIN";
-export type UserStatus = "ACTIVE" | "SUSPENDED";
+// DEACTIVATED: hidden by the user; logging in again reactivates it.
+// DELETED: the user deleted their account; personal data was anonymised.
+export type UserStatus = "ACTIVE" | "SUSPENDED" | "DEACTIVATED" | "DELETED";
 
 export class User extends Model {
   declare user_id: number;
@@ -85,7 +87,7 @@ User.init(
       allowNull: false,
       defaultValue: "ACTIVE",
       validate: {
-        isIn: [["ACTIVE", "SUSPENDED"]],
+        isIn: [["ACTIVE", "SUSPENDED", "DEACTIVATED", "DELETED"]],
       },
     },
     email_verified_at: {

@@ -1,0 +1,105 @@
+@use '../../../styles/variables' as vars;
+
+// Shared by LoginPage, RegisterPage, ForgotPasswordPage and ResetPasswordPage.
+// The page frame itself comes from AuthLayout.
+
+.auth-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+.auth-subtitle {
+  font-size: 13px;
+  color: var(--muted, vars.$muted);
+
+  b {
+    color: var(--text, vars.$text);
+    font-weight: 600;
+  }
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.auth-link {
+  color: var(--green-3, vars.$green-3);
+  font-size: 13px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &.strong {
+    font-weight: 600;
+  }
+}
+
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted, vars.$muted);
+
+  &:hover {
+    color: var(--text, vars.$text);
+  }
+}
+
+.auth-icon-badge {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin: 20px 0 12px;
+  border-radius: 12px;
+  background: var(--green-soft, vars.$green-soft);
+  color: var(--green, vars.$green);
+}
+
+.auth-footer {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted, vars.$muted);
+}
+
+.auth-note {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--faint, vars.$faint);
+}
+
+.auth-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2, vars.$text-2);
+}
+
+.auth-hint {
+  font-size: 12px;
+  color: var(--muted, vars.$muted);
+}
+
+.auth-field-error {
+  font-size: 12px;
+  color: var(--red, vars.$red);
+}
+
+// OTP boxes sit on the left, like the wireframe
+.otp-container.auth-otp {
+  justify-content: flex-start;
+}

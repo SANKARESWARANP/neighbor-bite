@@ -7,6 +7,7 @@ import { VerificationCode } from "./public/verification_codes.js";
 import { Address } from "./public/addresses.js";
 import { UserPreference } from "./public/user_preferences.js";
 import { AuditLog } from "./public/audit_logs.js";
+import { PasswordHistory } from "./public/password_history.js";
 
 import { FoodCategory } from "./food/food_categories.js";
 import { FoodPost } from "./food/food_posts.js";
@@ -74,6 +75,7 @@ link(User, VerificationCode, "user_id", "verification_codes", "user", "CASCADE")
 link(User, Address, "user_id", "addresses", "user", "CASCADE");
 linkOne(User, UserPreference, "user_id", "preferences", "user", "CASCADE");
 link(User, AuditLog, "actor_user_id", "audit_logs", "actor", "SET NULL");
+link(User, PasswordHistory, "user_id", "password_history", "user", "CASCADE");
 
 // ── Food ──
 link(User, FoodPost, "owner_id", "food_posts", "owner", "CASCADE");
@@ -141,6 +143,7 @@ export {
   Address,
   UserPreference,
   AuditLog,
+  PasswordHistory,
   FoodCategory,
   FoodPost,
   FoodImage,

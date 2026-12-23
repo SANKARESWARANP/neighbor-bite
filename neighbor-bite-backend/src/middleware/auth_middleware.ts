@@ -6,6 +6,8 @@ export interface AuthenticatedRequest extends Request {
     user?: {
         id: number;
         role: "USER" | "ADMIN";
+        /** This login's refresh token row; missing in tokens issued before it was added. */
+        sessionId?: number;
     };
 }
 
@@ -38,6 +40,7 @@ export function AuthRequest(
         req.user = {
             id: payload.userId,
             role: payload.role,
+            sessionId: typeof payload.sid === "number" ? payload.sid : undefined,
         };
 
         next();

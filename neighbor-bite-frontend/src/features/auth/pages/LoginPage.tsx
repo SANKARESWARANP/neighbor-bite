@@ -1,26 +1,38 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Alert } from "../../../shared/common-components/Alert/Alert";
 import { Button } from "../../../shared/common-components/Button/Button";
-import { Card } from "../../../shared/common-components/Card/Card";
+import { Checkbox } from "../../../shared/common-components/Checkbox/Checkbox";
 import { Input } from "../../../shared/common-components/Input/Input";
+import { Icon } from "../../../shared/icons/Icon";
+import { getApiError } from "../../../shared/utils/api/errors";
 import { loginUser } from "../api/auth.api";
-import type { ApiErrorBody } from "../types/auth.types";
-import "./LoginPage.scss";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { useAuth } from "../context/AuthContext";
+import { PasswordField } from "../components/PasswordField";
+import type { AuthNavState } from "../types/auth.types";
+import { EMAIL_REGEX, homePathFor } from "../utils/auth.utils";
+import "./AuthPages.scss";
 
 interface FieldErrors {
   email?: string;
   password?: string;
 }
 
+// "Incorrect email or password. 3 attempts left." (from the wireframe)
+function incorrectPasswordMessage(attemptsLeft: number | undefined): string {
+  const base = "Incorrect email or password.";
+  if (attemptsLeft === undefined) return base;
+  return `${base} ${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} left.`;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
+  const navState = (useLocation().state ?? {}) as AuthNavState;
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(navState.email ?? "");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,32 +59,21 @@ export default function LoginPage() {
     event.preventDefault();
     setFormError(null);
 
-    if (!validate()) {
-      return;
-    }
+    if (!validate()) return;
 
     setIsSubmitting(true);
-
     try {
-      const trimmedEmail = email.trim();
-      const response = await loginUser({ email: trimmedEmail, password });
-
-      localStorage.setItem("access_token", response.data.accessToken);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
-      navigate("/feed");
+      const response = await loginUser({ email: email.trim(), password });
+      login(response.data.accessToken, response.data.user, remember);
+      navigate(homePathFor(response.data.user), { replace: true });
     } catch (error) {
-      if (axios.isAxiosError<ApiErrorBody>(error)) {
-        const status = error.response?.status;
-        const data = error.response?.data;
-
-        if (status === 403 && data?.code === "EMAIL_NOT_VERIFIED") {
-          navigate("/verify-otp", { state: { email: email.trim() } });
-          return;
-        }
-
-        setFormError(data?.message ?? "Unable to sign in. Please try again.");
+      const { status, message, data } = getApiError(error, "Unable to log in. Please try again.");
+      if (status === 401) {
+        // Same message for an unknown email or a wrong password.
+        setFieldErrors({ password: incorrectPasswordMessage(data?.attemptsLeft) });
+        setPassword("");
       } else {
-        setFormError("Unable to sign in. Please try again.");
+        setFormError(message);
       }
     } finally {
       setIsSubmitting(false);
@@ -80,75 +81,65 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page">
-      <div className="login-container">
-        <header className="login-header">
-          <h1 className="login-brand">
-            Neighbor<span>Bite</span>
-          </h1>
-          <p className="login-subtitle">Sign in to share and claim food nearby</p>
-        </header>
+    <>
+      <h1 className="auth-title">Welcome back</h1>
+      <p className="auth-subtitle">Log in to share and collect food near you.</p>
 
-        <Card>
-          <form className="login-form" onSubmit={handleSubmit} noValidate>
-            {formError && (
-              <div className="login-alert" role="alert">
-                {formError}
-              </div>
-            )}
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        {navState.notice && !formError && <Alert variant="ok">{navState.notice}</Alert>}
+        {formError && <Alert variant="danger">{formError}</Alert>}
 
-            <Input
-              label="Email"
-              type="email"
-              placeholder="you@example.com"
-              autoComplete="email"
-              required
-              value={email}
-              error={fieldErrors.email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                }
-              }}
-            />
+        <Input
+          id="login-email"
+          label="Email address"
+          type="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          prefixIcon={<Icon name="mail" />}
+          value={email}
+          error={fieldErrors.email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+          }}
+        />
 
-            <Input
-              label="Password"
-              type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              required
-              value={password}
-              error={fieldErrors.password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (fieldErrors.password) {
-                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                }
-              }}
-              suffix={
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              }
-            />
+        <PasswordField
+          id="login-password"
+          label="Password"
+          labelAction={
+            <Link to="/forgot-password" state={{ email: email.trim() }} className="auth-link">
+              Forgot password?
+            </Link>
+          }
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          value={password}
+          error={fieldErrors.password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+          }}
+        />
 
-            <Button type="submit" fullWidth isLoading={isSubmitting}>
-              Sign in
-            </Button>
-          </form>
-        </Card>
+        <Checkbox
+          label="Keep me logged in on this device"
+          checked={remember}
+          onChange={(e) => setRemember(e.target.checked)}
+        />
 
-        <p className="login-footer">
-          Don&apos;t have an account? <Link to="/register">Create one</Link>
-        </p>
-      </div>
-    </main>
+        <Button type="submit" size="lg" fullWidth isLoading={isSubmitting}>
+          Log in
+        </Button>
+      </form>
+
+      <p className="auth-footer">
+        New to NeighborBite?{" "}
+        <Link to="/register" className="auth-link strong">
+          Create an account
+        </Link>
+      </p>
+      <p className="auth-note">Admin? You'll be taken to the admin console after logging in.</p>
+    </>
   );
 }

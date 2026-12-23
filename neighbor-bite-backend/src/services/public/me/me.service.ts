@@ -1,5 +1,13 @@
-import { UniqueConstraintError } from "sequelize";
-import { Address, sequelize, User, UserPreference } from "../../../models";
+import { Op, UniqueConstraintError } from "sequelize";
+import { deleteAvatar } from "../../../middleware/upload";
+import {
+  Address,
+  NotificationPreference,
+  RefreshToken,
+  sequelize,
+  User,
+  UserPreference,
+} from "../../../models";
 
 const PROFILE_FIELDS = [
   "user_id",
@@ -60,6 +68,21 @@ export async function updateProfile(userId: number, changes: ProfileUpdate) {
   }
 
   return { status: "OK" as const, user: await getProfile(userId) };
+}
+
+// Points the user at a newly saved photo and removes their previous one.
+// Returns null if the user no longer exists.
+export async function setAvatar(userId: number, avatarUrl: string) {
+  const user = await User.findByPk(userId);
+  if (!user) {
+    return null;
+  }
+
+  const previousUrl = user.avatar_url;
+  await user.update({ avatar_url: avatarUrl });
+  await deleteAvatar(previousUrl);
+
+  return getProfile(userId);
 }
 
 export function listAddresses(userId: number) {
@@ -163,4 +186,83 @@ export async function savePreferences(userId: number, input: PreferencesInput) {
   await preferences.update(input);
 
   return getPreferences(userId);
+}
+
+// ----- Notification preferences -----
+
+export interface NotificationSettings {
+  email_enabled: boolean;
+  reservation_updates: boolean;
+  pickup_reminders: boolean;
+}
+
+const NOTIFICATION_FIELDS = [
+  "email_enabled",
+  "reservation_updates",
+  "pickup_reminders",
+] as const;
+
+function toNotificationSettings(row: NotificationPreference): NotificationSettings {
+  return {
+    email_enabled: row.email_enabled,
+    reservation_updates: row.reservation_updates,
+    pickup_reminders: row.pickup_reminders,
+  };
+}
+
+// Users without a saved row get the column defaults (created on first read).
+export async function getNotificationSettings(userId: number) {
+  const [row] = await NotificationPreference.findOrCreate({ where: { user_id: userId } });
+  return toNotificationSettings(row);
+}
+
+// In-app notifications are always on, so in_app_enabled is never changed here.
+export async function saveNotificationSettings(userId: number, input: NotificationSettings) {
+  const [row] = await NotificationPreference.findOrCreate({ where: { user_id: userId } });
+  await row.update(Object.fromEntries(NOTIFICATION_FIELDS.map((field) => [field, input[field]])));
+  return toNotificationSettings(row);
+}
+
+// ----- Sessions -----
+
+function activeSessionsWhere(userId: number) {
+  return { user_id: userId, revoked_at: null, expires_at: { [Op.gt]: new Date() } };
+}
+
+export async function listSessions(userId: number, currentSessionId: number | undefined) {
+  const rows = await RefreshToken.findAll({
+    attributes: ["refresh_token_id", "created_at", "expires_at"],
+    where: activeSessionsWhere(userId),
+    order: [["created_at", "DESC"]],
+  });
+
+  return rows.map((row) => ({
+    session_id: row.refresh_token_id,
+    last_active_at: row.created_at,
+    expires_at: row.expires_at,
+    is_current: row.refresh_token_id === currentSessionId,
+  }));
+}
+
+/** Logs out one session. Returns false if it isn't one of the user's active sessions. */
+export async function revokeSession(userId: number, sessionId: number) {
+  const [count] = await RefreshToken.update(
+    { revoked_at: new Date() },
+    { where: { ...activeSessionsWhere(userId), refresh_token_id: sessionId } },
+  );
+  return count > 0;
+}
+
+/** Logs out every session except the current one. Returns how many were ended. */
+export async function revokeOtherSessions(userId: number, currentSessionId: number) {
+  const [count] = await RefreshToken.update(
+    { revoked_at: new Date() },
+    {
+      where: {
+        ...activeSessionsWhere(userId),
+        refresh_token_id: { [Op.ne]: currentSessionId },
+      },
+    },
+  );
+  return count;
 }

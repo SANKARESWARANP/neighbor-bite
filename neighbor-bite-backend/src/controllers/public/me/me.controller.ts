@@ -1,8 +1,28 @@
 import type { Response } from "express";
+import { ForeignKeyConstraintError } from "sequelize";
 import type { AuthenticatedRequest } from "../../../middleware/auth_middleware";
+import { AppError } from "../../../middleware/error_handler";
+import { deleteAvatar, saveAvatar } from "../../../middleware/upload";
+import {
+  changeUserPassword,
+  PASSWORD_HISTORY_COUNT,
+} from "../../../services/public/auth/auth.service";
+import { env } from "../../../config/env";
+import { checkPasswordPolicy } from "../../../services/public/auth/password_policy";
+import {
+  deactivateAccount,
+  deleteAccount,
+  requestDeletionCode,
+} from "../../../services/public/me/account_closure.service";
 import {
   createAddress,
+  setAvatar,
   deleteAddress,
+  getNotificationSettings,
+  listSessions,
+  revokeOtherSessions,
+  revokeSession,
+  saveNotificationSettings,
   getPreferences,
   getProfile,
   listAddresses,
@@ -137,6 +157,31 @@ export const updateMe = async (req: AuthenticatedRequest, res: Response) => {
   }
 };
 
+export const uploadMyAvatar = async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.file) {
+    return res.status(400).json({ message: 'Choose a photo to upload in the "avatar" field' });
+  }
+
+  let avatarUrl: string | undefined;
+  try {
+    avatarUrl = await saveAvatar(req.file);
+
+    const user = await setAvatar(req.user!.id, avatarUrl);
+    if (!user) {
+      await deleteAvatar(avatarUrl);
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    return res.status(200).json({ message: "Photo updated", data: user });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    await deleteAvatar(avatarUrl);
+    return serverError(res, "uploadMyAvatar", error);
+  }
+};
+
 export const getMyAddresses = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const addresses = await listAddresses(req.user!.id);
@@ -206,6 +251,9 @@ export const deleteMyAddress = async (req: AuthenticatedRequest, res: Response) 
 
     return res.status(200).json({ message: "Address deleted" });
   } catch (error) {
+    if (error instanceof ForeignKeyConstraintError) {
+      return res.status(409).json({ message: "This address is used by one of your food posts, so it can't be removed" });
+    }
     return serverError(res, "deleteMyAddress", error);
   }
 };
@@ -236,5 +284,231 @@ export const updateMyPreferences = async (req: AuthenticatedRequest, res: Respon
     return res.status(200).json({ message: "Preferences saved", data: preferences });
   } catch (error) {
     return serverError(res, "updateMyPreferences", error);
+  }
+};
+
+// ----- Password -----
+
+export const changeMyPassword = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { current_password, new_password } = req.body ?? {};
+
+    if (typeof current_password !== "string" || !current_password || typeof new_password !== "string") {
+      return res.status(400).json({ message: "current_password and new_password are required" });
+    }
+
+    const policyError = checkPasswordPolicy(new_password);
+    if (policyError) {
+      return res.status(400).json({ message: policyError });
+    }
+
+    const result = await changeUserPassword(req.user!.id, current_password, new_password, req.user!.sessionId);
+
+    if (result.status === "NOT_FOUND") {
+      return res.status(404).json({ message: "User not found" });
+    }
+    if (result.status === "WRONG_PASSWORD") {
+      return res.status(400).json({ message: "Your current password is incorrect", code: "WRONG_PASSWORD" });
+    }
+    if (result.status === "PASSWORD_REUSED") {
+      return res.status(400).json({
+        message: `Choose a password you haven't used in your last ${PASSWORD_HISTORY_COUNT} passwords`,
+        code: "PASSWORD_REUSED",
+      });
+    }
+
+    return res.status(200).json({ message: "Password changed. Your other sessions were logged out." });
+  } catch (error) {
+    return serverError(res, "changeMyPassword", error);
+  }
+};
+
+// ----- Notification preferences -----
+
+const NOTIFICATION_KEYS = ["email_enabled", "reservation_updates", "pickup_reminders"] as const;
+
+export const getMyNotificationPreferences = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    return res.status(200).json({ data: await getNotificationSettings(req.user!.id) });
+  } catch (error) {
+    return serverError(res, "getMyNotificationPreferences", error);
+  }
+};
+
+export const updateMyNotificationPreferences = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const body = req.body ?? {};
+    for (const key of NOTIFICATION_KEYS) {
+      if (typeof body[key] !== "boolean") {
+        return res.status(400).json({ message: `${key} must be true or false` });
+      }
+    }
+
+    const settings = await saveNotificationSettings(req.user!.id, {
+      email_enabled: body.email_enabled,
+      reservation_updates: body.reservation_updates,
+      pickup_reminders: body.pickup_reminders,
+    });
+
+    return res.status(200).json({ message: "Notification preferences saved", data: settings });
+  } catch (error) {
+    return serverError(res, "updateMyNotificationPreferences", error);
+  }
+};
+
+// ----- Sessions -----
+
+export const getMySessions = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    return res.status(200).json({ data: await listSessions(req.user!.id, req.user!.sessionId) });
+  } catch (error) {
+    return serverError(res, "getMySessions", error);
+  }
+};
+
+export const deleteMySession = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const sessionId = Number(req.params.id);
+    if (!Number.isInteger(sessionId) || sessionId < 1) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+    if (sessionId === req.user!.sessionId) {
+      return res.status(400).json({ message: "Use Log out to end the session on this device" });
+    }
+
+    if (!(await revokeSession(req.user!.id, sessionId))) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+    return res.status(200).json({ message: "Session logged out" });
+  } catch (error) {
+    return serverError(res, "deleteMySession", error);
+  }
+};
+
+export const logoutMyOtherSessions = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const currentSessionId = req.user!.sessionId;
+    if (!currentSessionId) {
+      // Access tokens from before session ids existed; a refresh fixes it.
+      return res.status(401).json({ message: "Please refresh your session and try again" });
+    }
+
+    const count = await revokeOtherSessions(req.user!.id, currentSessionId);
+    return res.status(200).json({ message: `Logged out ${count} other session${count === 1 ? "" : "s"}`, data: { count } });
+  } catch (error) {
+    return serverError(res, "logoutMyOtherSessions", error);
+  }
+};
+
+// ----- Deactivate and delete account -----
+
+type ClosureCheckFailure =
+  | { status: "NOT_FOUND" }
+  | { status: "IS_ADMIN" }
+  | { status: "WRONG_PASSWORD" }
+  | { status: "HAS_OPEN_ITEMS"; posts: number; reservations: number };
+
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/** Sends the response for a failed check. action: "deleting" or "deactivating". */
+function sendClosureFailure(res: Response, result: ClosureCheckFailure, action: string) {
+  switch (result.status) {
+    case "NOT_FOUND":
+      return res.status(404).json({ message: "User not found" });
+    case "IS_ADMIN":
+      return res.status(403).json({
+        message: `Admin accounts can't be closed here. Ask another admin to remove your access.`,
+        code: "ADMIN_ACCOUNT",
+      });
+    case "WRONG_PASSWORD":
+      return res.status(400).json({ message: "Your password is incorrect", code: "WRONG_PASSWORD" });
+    case "HAS_OPEN_ITEMS": {
+      const parts = [
+        result.posts > 0 ? plural(result.posts, "active food post") : null,
+        result.reservations > 0 ? plural(result.reservations, "active reservation") : null,
+      ].filter(Boolean);
+      return res.status(409).json({
+        message: `You have ${parts.join(" and ")}. Cancel or finish them before ${action} your account.`,
+        code: "HAS_OPEN_ITEMS",
+        posts: result.posts,
+        reservations: result.reservations,
+      });
+    }
+  }
+}
+
+export const requestAccountDeletionCode = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { password } = req.body ?? {};
+    if (typeof password !== "string" || !password) {
+      return res.status(400).json({ message: "password is required" });
+    }
+
+    const result = await requestDeletionCode(req.user!.id, password);
+    if (result.status !== "OK") {
+      return sendClosureFailure(res, result, "deleting");
+    }
+
+    return res.status(200).json({
+      message: `We sent a code to ${result.email}`,
+      data: { email: result.email, expires_at: result.expiresAt },
+    });
+  } catch (error) {
+    return serverError(res, "requestAccountDeletionCode", error);
+  }
+};
+
+export const deleteMyAccount = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { password, code } = req.body ?? {};
+    if (typeof password !== "string" || !password || typeof code !== "string" || !code.trim()) {
+      return res.status(400).json({ message: "password and code are required" });
+    }
+
+    const result = await deleteAccount(req.user!.id, password, code, req.ip ?? null);
+    if (result.status === "INVALID_CODE") {
+      return res.status(400).json({ message: "Invalid or expired code", code: "INVALID_CODE" });
+    }
+    if (result.status !== "OK") {
+      return sendClosureFailure(res, result, "deleting");
+    }
+
+    // The refresh token is already deleted; remove the cookie too.
+    res.clearCookie("refresh_token", {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: "strict",
+      path: "/api/auth",
+    });
+    return res.status(200).json({ message: "Your account was deleted" });
+  } catch (error) {
+    return serverError(res, "deleteMyAccount", error);
+  }
+};
+
+export const deactivateMyAccount = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { password } = req.body ?? {};
+    if (typeof password !== "string" || !password) {
+      return res.status(400).json({ message: "password is required" });
+    }
+
+    const result = await deactivateAccount(req.user!.id, password, req.ip ?? null);
+    if (result.status !== "OK") {
+      return sendClosureFailure(res, result, "deactivating");
+    }
+
+    // Every refresh token is already deleted; remove the cookie too.
+    res.clearCookie("refresh_token", {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: "strict",
+      path: "/api/auth",
+    });
+    return res.status(200).json({ message: "Your account is deactivated. Log in any time to reactivate it." });
+  } catch (error) {
+    return serverError(res, "deactivateMyAccount", error);
   }
 };

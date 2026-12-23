@@ -62,3 +62,47 @@ export async function deleteFoodImages(urls: string[]) {
     ),
   );
 }
+
+// ----- Profile photos -----
+
+const AVATARS_DIR = path.join(UPLOAD_ROOT, "avatars");
+const AVATAR_URL_PREFIX = "/uploads/avatars/";
+
+// Reads one photo (JPG, PNG or WebP, up to 5 MB) from the "avatar" field.
+export const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    if (!ALLOWED_TYPES.includes(file.mimetype)) {
+      return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
+    }
+    callback(null, true);
+  },
+}).single("avatar");
+
+// Crops the photo to a 256 px square WebP (location data removed), saves it in
+// uploads/avatars and returns its URL.
+export async function saveAvatar(file: Express.Multer.File) {
+  let image: Buffer;
+  try {
+    image = await sharp(file.buffer)
+      .rotate()
+      .resize({ width: 256, height: 256, fit: "cover" })
+      .webp({ quality: 82 })
+      .toBuffer();
+  } catch {
+    throw new AppError(400, "The photo is not a valid image file");
+  }
+
+  await mkdir(AVATARS_DIR, { recursive: true });
+  const fileName = `${randomUUID()}.webp`;
+  await writeFile(path.join(AVATARS_DIR, fileName), image);
+  return `${AVATAR_URL_PREFIX}${fileName}`;
+}
+
+// Removes a photo saved by saveAvatar. Ignores anything else, such as an
+// external avatar URL.
+export async function deleteAvatar(url: string | null | undefined) {
+  if (!url?.startsWith(AVATAR_URL_PREFIX)) return;
+  await unlink(path.join(AVATARS_DIR, path.basename(url))).catch(() => undefined);
+}

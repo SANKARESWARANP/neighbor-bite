@@ -1,0 +1,496 @@
+// Map view (/feed/map). Pin colours were checked with the dataviz palette
+// validator on the dark basemap; green/amber are close for protanopia, so each
+// status also has its own glyph shape (full, half, ring) and a labelled key.
+$pin-available: #1aae50;
+$pin-partial: #c98a12;
+$pin-full: #3987e5;
+$pin-ink: #0b0f0c;
+
+.fm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fm-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+// ----- Key and note -----
+
+.fm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.fm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 12.5px;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.fm-note {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+// A small round swatch with the same glyph as the pin.
+.fm-key {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pin);
+
+  .fm-pin-glyph {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+.fm-key-origin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+// ----- List and map side by side -----
+
+.fm-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 14px;
+  height: min(620px, calc(100vh - 260px));
+  min-height: 420px;
+}
+
+.fm-list {
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.fm-list-empty {
+  padding: 18px 12px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.fm-list-skeleton,
+.fm-map-skeleton {
+  height: 100%;
+  border-radius: var(--r);
+  background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2));
+  background-size: 200% 100%;
+  animation: fm-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes fm-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.fm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--surface-2);
+  }
+
+  &.on {
+    border-color: var(--green-line);
+    background: var(--green-soft);
+  }
+
+  .status-badge {
+    flex-shrink: 0;
+  }
+}
+
+.fm-row-img {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  color: var(--faint);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.fm-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.fm-map-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: #0e0e0e;
+}
+
+.fm-updating {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 500;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  transform: translateX(-50%);
+}
+
+// ----- Leaflet, in the app's dark theme -----
+
+.fm-map {
+  width: 100%;
+  height: 100%;
+  background: #0e0e0e;
+  font-family: var(--font);
+
+  .leaflet-control-zoom a {
+    border-color: var(--border) !important;
+    background: var(--surface);
+    color: var(--text);
+
+    &:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  .leaflet-control-attribution {
+    background: rgba(7, 9, 8, 0.75);
+    color: var(--faint);
+    font-size: 10.5px;
+
+    a {
+      color: var(--muted);
+    }
+  }
+
+  .leaflet-tooltip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: none;
+    color: var(--text);
+    font-size: 12px;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  // Keyboard focus on pins and clusters
+  .leaflet-marker-icon:focus-visible {
+    outline: none;
+
+    .fm-pin,
+    .fm-cluster {
+      box-shadow: 0 0 0 3px var(--text);
+    }
+  }
+}
+
+// The search radius and the viewer's own spot
+.fm-radius {
+  fill: $pin-available;
+  fill-opacity: 0.05;
+  stroke: $pin-available;
+  stroke-dasharray: 6 6;
+  stroke-opacity: 0.6;
+  stroke-width: 1.5;
+}
+
+.fm-origin {
+  fill: var(--blue);
+  fill-opacity: 1;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+// ----- Pins -----
+
+.fm-pin-wrap,
+.fm-cluster-wrap {
+  border: 0;
+  background: none;
+}
+
+.fm-pin--available {
+  --pin: #{$pin-available};
+}
+
+.fm-pin--partially_reserved {
+  --pin: #{$pin-partial};
+}
+
+.fm-pin--fully_reserved {
+  --pin: #{$pin-full};
+}
+
+// A teardrop with a 2px dark ring, so overlapping pins stay apart.
+.fm-pin {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 1px 0 0 1px;
+  border: 2px solid $pin-ink;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  transform: rotate(-45deg);
+  transition: transform 0.12s ease;
+
+  .fm-pin-glyph {
+    transform: rotate(45deg);
+  }
+
+  &.is-hovered,
+  &.is-selected {
+    transform: rotate(-45deg) scale(1.18);
+  }
+
+  &.is-selected {
+    border-color: #fff;
+  }
+
+  // Your own posts: a light outline
+  &.fm-pin--mine:not(.is-selected) {
+    border-color: var(--text-2);
+  }
+}
+
+// Glyph: full = available, half = partly reserved, ring = fully reserved.
+.fm-pin-glyph {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: $pin-ink;
+
+  .fm-pin--partially_reserved & {
+    background: linear-gradient(90deg, $pin-ink 50%, transparent 50%);
+    box-shadow: inset 0 0 0 2px $pin-ink;
+  }
+
+  .fm-pin--fully_reserved & {
+    background: transparent;
+    box-shadow: inset 0 0 0 2.5px $pin-ink;
+  }
+}
+
+.fm-cluster {
+  display: grid;
+  place-items: center;
+  border: 2px solid $pin-available;
+  border-radius: 50%;
+  background: rgba(14, 19, 16, 0.92);
+  box-shadow: 0 0 0 4px rgba(26, 174, 80, 0.18);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+// ----- The selected post -----
+
+.fm-card {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 600;
+  display: flex;
+  gap: 12px;
+  width: min(380px, calc(100% - 28px));
+  padding: 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.fm-card-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.fm-card-img {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--surface-3);
+  color: var(--faint);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.fm-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 20px;
+
+  b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.fm-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+// ----- Grid | Map switch in the page header -----
+
+.feed-views {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: var(--r-sm);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &.on {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+  }
+}
+
+// Phones: map first, list below.
+@media (max-width: 900px) {
+  .fm-split {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .fm-map-wrap {
+    order: -1;
+    height: 60vh;
+    min-height: 340px;
+  }
+
+  .fm-list {
+    max-height: 420px;
+  }
+}

@@ -17,6 +17,8 @@ import { loadCoords } from '../utils/deviceLocation';
 import { dayAndTime, timeAgo, timeLeft } from '../utils/time';
 import './FoodDetailsPage.scss';
 
+// /food/:id. Keyed by id, so opening another post (e.g. from "Similar nearby")
+// starts with fresh state.
 export default function FoodDetailsPage() {
   const { id } = useParams();
   const foodId = /^\d+$/.test(id ?? '') ? Number(id) : null;
@@ -39,6 +41,7 @@ function NotFound({ backTo = '/feed' }: { backTo?: string }) {
 }
 
 interface LoadState {
+  /** Which load this answer belongs to */
   version: number;
   food?: FoodDetails;
   error?: string;
@@ -295,6 +298,12 @@ function FoodDetailsView({ foodId }: { foodId: number }) {
                 </p>
               </div>
             </div>
+            {!food.viewer.is_owner && (
+              <Link to={`/report?food=${food.food_post_id}`} className="details-report">
+                <Icon name="flag" size="sm" />
+                Report this listing
+              </Link>
+            )}
           </section>
 
           {similar.length > 0 && (

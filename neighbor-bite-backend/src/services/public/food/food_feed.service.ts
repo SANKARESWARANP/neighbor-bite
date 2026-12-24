@@ -2,9 +2,11 @@ import { col, fn, literal, Op, where as sqlWhere } from "sequelize";
 import type { Order, WhereOptions } from "sequelize";
 import { Address, FoodCategory, FoodImage, FoodPost, Review, User, UserPreference } from "../../../models";
 import type { FoodPostStatus } from "../../../models";
+import { ratingWhere } from "../reviews/ratings";
 
 export type FeedSort = "nearest" | "recent" | "deadline" | "quantity";
 export type VegFilter = "all" | "veg" | "nonveg";
+
 export interface FeedQuery {
   q: string | null;
   category_ids: number[];
@@ -75,8 +77,15 @@ function escapeLike(text: string) {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-// GET /api/foods
-export async function listFoodPosts(query: FeedQuery, viewerId?: number) {
+/**
+ * The feed's filters as SQL conditions, after the viewer's saved preferences.
+ * Shared by the feed and the dashboard's "food nearby" count, so they agree.
+ */
+async function feedFilters(
+  query: Omit<FeedQuery, "page" | "limit">,
+  viewerId?: number,
+  options: { withinRadius?: boolean } = {},
+) {
   const [origin, preferences] = await Promise.all([
     findOrigin(query, viewerId),
     viewerId ? UserPreference.findByPk(viewerId) : null,
@@ -93,8 +102,16 @@ export async function listFoodPosts(query: FeedQuery, viewerId?: number) {
 
   const conditions: WhereOptions[] = [
     { status: query.available_now ? AVAILABLE_NOW_STATUSES : SHOW_STATUSES },
+    // Hidden or removed by an admin.
+    { moderation: null },
     { available_until: { [Op.gt]: new Date() } },
   ];
+  // Providers this viewer chose to hide (when reporting their food).
+  if (viewerId) {
+    conditions.push({
+      owner_id: { [Op.notIn]: literal(`(SELECT provider_id FROM hidden_providers WHERE user_id = ${Number(viewerId)})`) },
+    });
+  }
   if (query.available_now) conditions.push({ available_quantity: { [Op.gt]: 0 } });
   if (veg !== "all") conditions.push({ is_vegetarian: veg === "veg" });
   if (query.category_ids.length > 0) conditions.push({ category_id: query.category_ids });
@@ -119,9 +136,17 @@ export async function listFoodPosts(query: FeedQuery, viewerId?: number) {
   }
 
   const distance = origin ? distanceSql(origin) : null;
-  if (distance) {
+  // The map searches the area on screen instead of a radius.
+  if (distance && options.withinRadius !== false) {
     conditions.push(sqlWhere(literal(distance), { [Op.lte]: radiusKm }));
   }
+
+  return { origin, radiusKm, veg, sort, distance, conditions };
+}
+
+// GET /api/foods
+export async function listFoodPosts(query: FeedQuery, viewerId?: number) {
+  const { origin, radiusKm, veg, sort, distance, conditions } = await feedFilters(query, viewerId);
 
   const firstOrder = {
     nearest: [literal(distance ?? "0"), "ASC"],
@@ -173,7 +198,7 @@ export async function listFoodPosts(query: FeedQuery, viewerId?: number) {
       : [],
     ownerIds.length
       ? (Review.findAll({
-          where: { reviewee_id: ownerIds },
+          where: { reviewee_id: ownerIds, ...ratingWhere("PROVIDER") },
           attributes: ["reviewee_id", [fn("AVG", col("rating")), "average"], [fn("COUNT", col("review_id")), "count"]],
           group: ["reviewee_id"],
           raw: true,
@@ -236,4 +261,166 @@ export function distanceKm(from: { latitude: number; longitude: number }, to: { 
   const a =
     Math.sin(dLat / 2) ** 2 + Math.cos(rad(from.latitude)) * Math.cos(rad(to.latitude)) * Math.sin(dLng / 2) ** 2;
   return Math.round(6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a))) * 10) / 10;
+}
+
+/**
+ * How much food the viewer could reserve right now: the posts within their
+ * radius that still have units available (same filters and saved preferences
+ * as GET /api/foods), leaving out their own posts.
+ */
+export async function countNearbyFood(
+  device: { latitude: number | null; longitude: number | null },
+  viewerId: number,
+) {
+  const { origin, radiusKm, conditions } = await feedFilters(
+    {
+      q: null,
+      category_ids: [],
+      veg: null,
+      radius_km: null,
+      available_now: true,
+      exclude_allergen_ids: [],
+      sort: "nearest",
+      latitude: device.latitude,
+      longitude: device.longitude,
+    },
+    viewerId,
+  );
+  const totals = (await FoodPost.findOne({
+    where: { [Op.and]: [...conditions, { owner_id: { [Op.ne]: viewerId } }] },
+    attributes: [
+      [fn("COUNT", col("FoodPost.food_post_id")), "posts"],
+      [fn("COALESCE", fn("SUM", col("FoodPost.available_quantity")), 0), "units"],
+    ],
+    include: [{ model: User, as: "owner", attributes: [], where: { status: "ACTIVE" } }],
+    raw: true,
+  })) as unknown as { posts: string | number; units: string | number } | null;
+
+  return {
+    posts: Number(totals?.posts ?? 0),
+    units: Number(totals?.units ?? 0),
+    radius_km: origin ? radiusKm : null,
+    origin: origin && { source: origin.source, label: origin.label },
+  };
+}
+
+/** The map's visible area, in degrees. */
+export interface Bbox {
+  min_lng: number;
+  min_lat: number;
+  max_lng: number;
+  max_lat: number;
+}
+
+export const MAP_LIMIT = 300;
+
+/**
+ * GET /api/foods/map: the posts to pin on the map, with the feed's filters.
+ * With a bbox, the posts inside that area (the radius is not applied). Without
+ * one (the first load), the posts within the viewer's radius, so the page can
+ * fit the map to them. Only the approximate spot (about 1 km) is ever sent.
+ */
+export async function listMapPosts(query: Omit<FeedQuery, "page" | "limit" | "sort">, bbox: Bbox | null, viewerId?: number) {
+  const { origin, radiusKm, veg, distance, conditions } = await feedFilters(
+    { ...query, sort: "nearest" },
+    viewerId,
+    { withinRadius: bbox === null },
+  );
+
+  const where: WhereOptions[] = [
+    ...conditions,
+    { approximate_latitude: { [Op.ne]: null } },
+    { approximate_longitude: { [Op.ne]: null } },
+  ];
+  if (bbox) {
+    where.push(
+      { approximate_latitude: { [Op.between]: [bbox.min_lat, bbox.max_lat] } },
+      { approximate_longitude: { [Op.between]: [bbox.min_lng, bbox.max_lng] } },
+    );
+  }
+
+  const ownerFilter = { model: User, as: "owner", where: { status: "ACTIVE" } } as const;
+  const [total, rows] = await Promise.all([
+    FoodPost.count({ where: { [Op.and]: where }, include: [{ ...ownerFilter, attributes: [] }] }),
+    FoodPost.findAll({
+      where: { [Op.and]: where },
+      attributes: [
+        "food_post_id",
+        "owner_id",
+        "title",
+        "is_vegetarian",
+        "status",
+        "total_quantity",
+        "available_quantity",
+        "quantity_unit",
+        "available_until",
+        "approximate_latitude",
+        "approximate_longitude",
+        ...(distance ? [[literal(distance), "distance_km"] as [ReturnType<typeof literal>, string]] : []),
+      ],
+      include: [
+        { model: FoodCategory, as: "category", attributes: ["food_category_id", "name"] },
+        { ...ownerFilter, attributes: ["user_id", "display_name"] },
+      ],
+      // Nearest first when we know where the viewer is, else the newest.
+      order: [distance ? [literal(distance), "ASC"] : ["created_at", "DESC"], ["food_post_id", "DESC"]] as Order,
+      limit: MAP_LIMIT,
+    }),
+  ]);
+
+  const postIds = rows.map((post) => post.food_post_id);
+  const images = postIds.length
+    ? await FoodImage.findAll({
+        where: { food_post_id: postIds },
+        attributes: ["food_post_id", "image_url", "sort_order"],
+        order: [["sort_order", "ASC"]],
+      })
+    : [];
+  const coverByPost = new Map<number, string>();
+  for (const image of images) {
+    if (!coverByPost.has(image.food_post_id)) coverByPost.set(image.food_post_id, image.image_url);
+  }
+
+  const items = rows.map((post) => {
+    const plain = post.get({ plain: true }) as FoodPost & { distance_km?: string | number | null };
+    return {
+      food_post_id: plain.food_post_id,
+      title: plain.title,
+      is_vegetarian: plain.is_vegetarian,
+      status: plain.status,
+      total_quantity: plain.total_quantity,
+      available_quantity: plain.available_quantity,
+      quantity_unit: plain.quantity_unit,
+      available_until: plain.available_until,
+      category: plain.category ? { food_category_id: plain.category.food_category_id, name: plain.category.name } : null,
+      cover_image_url: coverByPost.get(plain.food_post_id) ?? null,
+      provider: { display_name: plain.owner!.display_name },
+      // Stored already rounded to about 1 km when the post was made.
+      latitude: Number(plain.approximate_latitude),
+      longitude: Number(plain.approximate_longitude),
+      distance_km: plain.distance_km != null ? Math.round(Number(plain.distance_km) * 10) / 10 : null,
+      is_mine: plain.owner_id === viewerId,
+    };
+  });
+
+  return {
+    items,
+    total,
+    truncated: total > items.length,
+    // The viewer's own location, to centre the map; only ever sent to them.
+    origin: origin && {
+      source: origin.source,
+      label: origin.label,
+      latitude: origin.latitude,
+      longitude: origin.longitude,
+    },
+    filters: {
+      q: query.q,
+      category_ids: query.category_ids,
+      veg,
+      radius_km: origin ? radiusKm : null,
+      available_now: query.available_now,
+      exclude_allergen_ids: query.exclude_allergen_ids,
+    },
+  };
 }

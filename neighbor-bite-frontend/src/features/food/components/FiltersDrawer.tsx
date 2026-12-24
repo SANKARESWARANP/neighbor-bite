@@ -4,6 +4,7 @@ import { Checkbox } from '../../../shared/common-components/Checkbox/Checkbox';
 import { VegMark } from '../../../shared/common-components/VegMark/VegMark';
 import { Icon } from '../../../shared/icons/Icon';
 import type { Allergen, FoodCategory } from '../types/food.types';
+import { categoryIcon } from '../utils/categoryIcons';
 import {
   MAX_RADIUS_KM,
   SORT_OPTIONS,
@@ -139,6 +140,7 @@ export function FiltersDrawer({
                   aria-pressed={draft.category_ids.includes(category.food_category_id)}
                   onClick={() => set('category_ids', toggle(draft.category_ids, category.food_category_id))}
                 >
+                  {categoryIcon(category.icon) && <Icon name={categoryIcon(category.icon)!} size="sm" />}
                   {category.name}
                 </button>
               ))}

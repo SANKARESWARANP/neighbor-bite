@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom';
 import { Alert } from '../../../shared/common-components/Alert/Alert';
 import { Button } from '../../../shared/common-components/Button/Button';
 import { Input } from '../../../shared/common-components/Input/Input';
@@ -9,7 +9,8 @@ import { getApiError } from '../../../shared/utils/api/errors';
 import { getAllergens, getCategories, listFoods } from '../api/food.api';
 import { FiltersDrawer } from '../components/FiltersDrawer';
 import { FoodCard } from '../components/FoodCard';
-import type { Allergen, FeedResult, FoodCategory } from '../types/food.types';
+import { FoodMapView } from '../components/FoodMapView';
+import type { Allergen, FeedResult, FoodCategory, MapResult } from '../types/food.types';
 import {
   DEFAULT_RADIUS_KM,
   FILTER_KEYS,
@@ -46,6 +47,9 @@ export default function FindFoodPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlKey = searchParams.toString();
   const params = readFeedParams(searchParams);
+  // /feed shows the grid, /feed/map the map; both use the same filters.
+  const view = useLocation().pathname.replace(/\/$/, '') === '/feed/map' ? 'map' : 'grid';
+  const [mapResult, setMapResult] = useState<MapResult | null>(null);
 
   const [coords, setCoords] = useState<Coords | null>(loadCoords);
   const [locating, setLocating] = useState(false);
@@ -66,6 +70,15 @@ export default function FindFoodPage() {
   const loading = feed?.key !== requestKey;
   // While a new page loads, keep showing the previous results (dimmed).
   const result = feed?.result;
+  // What the header shows (location, applied filters): from whichever view is open.
+  const shown = view === 'map' ? mapResult : result;
+  // Switching views keeps the filters but not the page number.
+  const viewSearch = (() => {
+    const next = new URLSearchParams(urlKey);
+    next.delete('page');
+    const text = next.toString();
+    return text ? `?${text}` : '';
+  })();
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
@@ -81,6 +94,8 @@ export default function FindFoodPage() {
   }, []);
 
   useEffect(() => {
+    // The map loads its own posts.
+    if (view === 'map') return;
     const key = JSON.stringify([urlKey, coords, reloads]);
     const controller = new AbortController();
     listFoods(
@@ -103,7 +118,7 @@ export default function FindFoodPage() {
         }));
       });
     return () => controller.abort();
-  }, [urlKey, coords, reloads]);
+  }, [urlKey, coords, reloads, view]);
 
   /** Changes URL params (null deletes); any change except paging goes back to page 1. */
   const updateUrl = useCallback(
@@ -178,13 +193,13 @@ export default function FindFoodPage() {
   // (the user's saved preferences), then the defaults.
   const applied: FeedFilterValues = {
     sort: params.sort ?? result?.filters.sort ?? 'nearest',
-    veg: params.veg ?? result?.filters.veg ?? 'all',
-    radius_km: params.radius_km ?? result?.filters.radius_km ?? DEFAULT_RADIUS_KM,
+    veg: params.veg ?? shown?.filters.veg ?? 'all',
+    radius_km: params.radius_km ?? shown?.filters.radius_km ?? DEFAULT_RADIUS_KM,
     category_ids: params.category_ids,
     available_now: params.available_now,
     exclude_allergen_ids: params.exclude_allergen_ids,
   };
-  const hasLocation = result ? result.origin !== null : coords !== null;
+  const hasLocation = shown ? shown.origin !== null : coords !== null;
   const activeFilters =
     (applied.category_ids.length ? 1 : 0) +
     (applied.veg !== 'all' ? 1 : 0) +
@@ -215,13 +230,19 @@ export default function FindFoodPage() {
     .filter(Boolean)
     .join(', ');
 
-  const origin = result?.origin;
+  const origin = shown?.origin;
   const total = result?.total ?? 0;
   const first = result ? (result.page - 1) * result.limit + 1 : 0;
   const last = result ? first + result.items.length - 1 : 0;
 
   let subtitle = 'Finding food near you…';
-  if (result) {
+  if (view === 'map') {
+    if (mapResult) {
+      const count = mapResult.total;
+      subtitle = `${count} listing${count === 1 ? '' : 's'} in view · select a pin for details`;
+      if (mapResult.filters.q) subtitle += ` · matching "${mapResult.filters.q}"`;
+    }
+  } else if (result) {
     const count = `${total} listing${total === 1 ? '' : 's'}`;
     subtitle =
       result.filters.radius_km !== null
@@ -237,10 +258,22 @@ export default function FindFoodPage() {
           <h1>Available food</h1>
           <p>{subtitle}</p>
         </div>
-        <Link to="/post-food" className="btn btn-outline btn-sm">
-          <Icon name="plus" size="sm" />
-          Post food
-        </Link>
+        <div className="feed-head-actions">
+          <nav className="feed-views" aria-label="View">
+            <NavLink to={{ pathname: '/feed', search: viewSearch }} end className={() => (view === 'grid' ? 'on' : '')}>
+              <Icon name="grid" size="sm" />
+              Grid
+            </NavLink>
+            <NavLink to={{ pathname: '/feed/map', search: viewSearch }} className={() => (view === 'map' ? 'on' : '')}>
+              <Icon name="map" size="sm" />
+              Map
+            </NavLink>
+          </nav>
+          <Link to="/post-food" className="btn btn-outline btn-sm">
+            <Icon name="plus" size="sm" />
+            Post food
+          </Link>
+        </div>
       </div>
 
       {/* Where distances are measured from */}
@@ -261,7 +294,7 @@ export default function FindFoodPage() {
           )}
         </div>
       ) : (
-        result && (
+        shown && (
           <Alert variant="warn" className="feed-alert">
             <div className="feed-alert-body">
               <span>
@@ -358,22 +391,34 @@ export default function FindFoodPage() {
         )}
 
         <span className="feed-grow" />
-        <label className="feed-sort">
-          <span>Sort</span>
-          <select
-            value={applied.sort}
-            onChange={(event) => updateUrl({ sort: event.target.value === 'nearest' ? null : event.target.value })}
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value} disabled={option.value === 'nearest' && !hasLocation}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {view === 'grid' && (
+          <label className="feed-sort">
+            <span>Sort</span>
+            <select
+              value={applied.sort}
+              onChange={(event) => updateUrl({ sort: event.target.value === 'nearest' ? null : event.target.value })}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value} disabled={option.value === 'nearest' && !hasLocation}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
-      {feed?.error && !loading && (
+      {view === 'map' && (
+        <FoodMapView
+          urlKey={urlKey}
+          coords={coords}
+          radiusParam={params.radius_km}
+          now={now}
+          onResult={setMapResult}
+        />
+      )}
+
+      {view === 'grid' && feed?.error && !loading && (
         <Alert variant="danger" className="feed-alert">
           <div className="feed-alert-body">
             <span>{feed.error}</span>
@@ -385,7 +430,7 @@ export default function FindFoodPage() {
       )}
 
       {/* Results */}
-      {!result && loading ? (
+      {view === 'map' ? null : !result && loading ? (
         <div className="feed-grid" aria-busy="true" aria-label="Loading food">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="feed-skeleton" />

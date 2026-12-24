@@ -19,6 +19,12 @@ import {
   updateMyAddress,
   updateMyPreferences,
 } from "../../../controllers/public/me/me.controller";
+import {
+  exportMyDonations,
+  getMyCollectionStats,
+  getMyDonationStats,
+} from "../../../controllers/public/me/stats.controller";
+import { deleteHiddenProvider, getHiddenProviders } from "../../../controllers/public/reports/reports.controller";
 import { AuthRequest } from "../../../middleware/auth_middleware";
 import { avatarUpload } from "../../../middleware/upload";
 import { authLimiter, userEmailLimiter } from "../../../middleware/rate_limiter";
@@ -28,6 +34,12 @@ const meRoutes = Router();
 meRoutes.use(AuthRequest);
 
 meRoutes.get("/", getMe);
+
+meRoutes.get("/stats/donations", getMyDonationStats);
+meRoutes.get("/stats/donations/export", exportMyDonations);
+meRoutes.get("/stats/collections", getMyCollectionStats);
+meRoutes.get("/hidden-providers", getHiddenProviders);
+meRoutes.delete("/hidden-providers/:id", deleteHiddenProvider);
 meRoutes.patch("/", updateMe);
 
 // Deactivate (password only), or delete: email a code, then delete with password + code.

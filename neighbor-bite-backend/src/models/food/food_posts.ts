@@ -16,6 +16,7 @@ export type FoodPostStatus =
   | "COMPLETED"
   | "CANCELLED"
   | "EXPIRED";
+export type PostModeration = "HIDDEN" | "REMOVED";
 
 export class FoodPost extends Model {
   declare food_post_id: number;
@@ -34,6 +35,14 @@ export class FoodPost extends Model {
   declare prepared_at: Date | null;
   declare available_until: Date;
   declare status: FoodPostStatus;
+  /**
+   * Set by admins. HIDDEN: out of the feed and map, can't be reserved, can be
+   * unhidden. REMOVED: emergency removal (cancelled too); final.
+   */
+  declare moderation: PostModeration | null;
+  /** Internal: why an admin hid or removed it */
+  declare moderation_reason: string | null;
+  declare moderated_at: Date | null;
   declare approximate_latitude: string | number | null;
   declare approximate_longitude: string | number | null;
   declare created_at: Date;
@@ -133,6 +142,19 @@ FoodPost.init(
       type: DataTypes.DATE,
       allowNull: false,
     },
+    moderation: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      validate: { isIn: [["HIDDEN", "REMOVED"]] },
+    },
+    moderation_reason: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    moderated_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
     status: {
       type: DataTypes.STRING(30),
       allowNull: false,
@@ -180,6 +202,8 @@ FoodPost.init(
       { fields: ["owner_id", "created_at"] },
       { fields: ["category_id", "status", "available_until"] },
       { fields: ["status", "available_until"] },
+      // The map's area search.
+      { fields: ["approximate_latitude", "approximate_longitude"] },
     ],
   },
 );

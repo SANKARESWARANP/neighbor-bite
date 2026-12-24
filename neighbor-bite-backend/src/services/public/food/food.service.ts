@@ -15,6 +15,7 @@ import type { FoodPostStatus, ReservationStatus, UserRole } from "../../../model
 import { AppError } from "../../../middleware/error_handler";
 import { deleteFoodImages, saveFoodImages } from "../../../middleware/upload";
 import { distanceKm, findOrigin } from "./food_feed.service";
+import { ratingWhere } from "../reviews/ratings";
 
 const HOUR_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -35,8 +36,45 @@ export interface CreateFoodPostInput {
 
 // Round to 2 decimals (about 1 km) so the exact pickup spot stays private
 // until someone has reserved.
-function approximate(coordinate: string | number) {
+export function approximate(coordinate: string | number) {
   return Math.round(Number(coordinate) * 100) / 100;
+}
+
+/**
+ * The timing rules for a post, used when creating and editing it: the deadline
+ * is in the future and after preparation, and within the category's shelf life.
+ */
+export function checkTiming(
+  category: { name: string; max_shelf_life_hours: number | null },
+  preparedAt: Date | null,
+  availableUntil: Date,
+) {
+  const now = Date.now();
+  const until = availableUntil.getTime();
+  const prepared = preparedAt?.getTime() ?? null;
+
+  if (until <= now) {
+    throw new AppError(400, "available_until must be in the future");
+  }
+  if (prepared !== null) {
+    if (prepared > now + CLOCK_SKEW_MS) {
+      throw new AppError(400, "prepared_at cannot be in the future");
+    }
+    if (until <= prepared) {
+      throw new AppError(400, "available_until must be after prepared_at");
+    }
+  }
+  if (category.max_shelf_life_hours) {
+    if (prepared === null) {
+      throw new AppError(400, `prepared_at is required for ${category.name}`);
+    }
+    if (until > prepared + category.max_shelf_life_hours * HOUR_MS) {
+      throw new AppError(
+        400,
+        `${category.name} can be available for at most ${category.max_shelf_life_hours} hours after preparation`,
+      );
+    }
+  }
 }
 
 export function getFoodPost(foodPostId: number) {
@@ -101,12 +139,17 @@ export async function getFoodDetails(
   if (!OPEN_STATUSES.includes(post.status) && !isOwner && !isAdmin && !myReservation) {
     throw new AppError(404, "Food post not found");
   }
+  // Hidden or removed by an admin: only the owner, admins and people who
+  // reserved can still open it.
+  if (post.moderation && !isOwner && !isAdmin && !myReservation) {
+    throw new AppError(404, "Food post not found");
+  }
 
   const showExactAddress =
     isOwner || isAdmin || (myReservation !== null && ADDRESS_STATUSES.includes(myReservation.status));
 
   const ratings = (await Review.findOne({
-    where: { reviewee_id: post.owner_id },
+    where: { reviewee_id: post.owner_id, ...ratingWhere("PROVIDER") },
     attributes: [
       [fn("AVG", col("rating")), "average"],
       [fn("COUNT", col("review_id")), "count"],
@@ -114,7 +157,7 @@ export async function getFoodDetails(
     raw: true,
   })) as unknown as { average: string | number | null; count: string | number } | null;
 
-  const { owner, pickup_address, approximate_latitude, approximate_longitude, ...details } = post.get({
+  const { owner, pickup_address, approximate_latitude, approximate_longitude, moderation_reason, ...details } = post.get({
     plain: true,
   });
 
@@ -143,6 +186,7 @@ export async function getFoodDetails(
     !isOwner &&
     ownerActive &&
     RESERVABLE_STATUSES.includes(post.status) &&
+    !post.moderation &&
     post.available_quantity > 0 &&
     post.available_until.getTime() > Date.now() &&
     myReservation?.status !== "ACTIVE";
@@ -159,6 +203,8 @@ export async function getFoodDetails(
 
   return {
     ...details,
+    // The reason is internal: admins only.
+    ...(isAdmin ? { moderation_reason } : {}),
     distance_km,
     pickup,
     provider: {
@@ -198,33 +244,7 @@ export async function createFoodPost(
     throw new AppError(400, "Pickup address needs a map location (latitude and longitude)");
   }
 
-  // Timing rules
-  const now = Date.now();
-  const until = input.available_until.getTime();
-  const prepared = input.prepared_at?.getTime() ?? null;
-
-  if (until <= now) {
-    throw new AppError(400, "available_until must be in the future");
-  }
-  if (prepared !== null) {
-    if (prepared > now + CLOCK_SKEW_MS) {
-      throw new AppError(400, "prepared_at cannot be in the future");
-    }
-    if (until <= prepared) {
-      throw new AppError(400, "available_until must be after prepared_at");
-    }
-  }
-  if (category.max_shelf_life_hours) {
-    if (prepared === null) {
-      throw new AppError(400, `prepared_at is required for ${category.name}`);
-    }
-    if (until > prepared + category.max_shelf_life_hours * HOUR_MS) {
-      throw new AppError(
-        400,
-        `${category.name} can be available for at most ${category.max_shelf_life_hours} hours after preparation`,
-      );
-    }
-  }
+  checkTiming(category, input.prepared_at, input.available_until);
 
   const allergenIds = [...new Set(input.allergen_ids)];
   if (allergenIds.length > 0) {

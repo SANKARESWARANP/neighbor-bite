@@ -29,6 +29,10 @@ export const foodImagesUpload = multer({
 // in uploads/food-images. Returns the URLs. If any file isn't a real image,
 // nothing is saved.
 export async function saveFoodImages(files: Express.Multer.File[]) {
+  return saveImages(files, FOOD_IMAGES_DIR, "/uploads/food-images/");
+}
+
+async function saveImages(files: Express.Multer.File[], dir: string, urlPrefix: string) {
   const converted: Buffer[] = [];
   for (const [index, file] of files.entries()) {
     try {
@@ -44,12 +48,12 @@ export async function saveFoodImages(files: Express.Multer.File[]) {
     }
   }
 
-  await mkdir(FOOD_IMAGES_DIR, { recursive: true });
+  await mkdir(dir, { recursive: true });
   const urls: string[] = [];
   for (const image of converted) {
     const fileName = `${randomUUID()}.webp`;
-    await writeFile(path.join(FOOD_IMAGES_DIR, fileName), image);
-    urls.push(`/uploads/food-images/${fileName}`);
+    await writeFile(path.join(dir, fileName), image);
+    urls.push(`${urlPrefix}${fileName}`);
   }
   return urls;
 }
@@ -60,6 +64,34 @@ export async function deleteFoodImages(urls: string[]) {
     urls.map((url) =>
       unlink(path.join(FOOD_IMAGES_DIR, path.basename(url))).catch(() => undefined),
     ),
+  );
+}
+
+// ----- Report evidence -----
+
+const REPORT_IMAGES_DIR = path.join(UPLOAD_ROOT, "report-images");
+export const MAX_REPORT_IMAGES = 3;
+
+// Reads up to 3 photos (JPG, PNG or WebP, 5 MB each) from the "images" field.
+export const reportImagesUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: MAX_REPORT_IMAGES },
+  fileFilter: (req, file, callback) => {
+    if (!ALLOWED_TYPES.includes(file.mimetype)) {
+      return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
+    }
+    callback(null, true);
+  },
+}).array("images", MAX_REPORT_IMAGES);
+
+// Same conversion as food photos, saved in uploads/report-images.
+export async function saveReportImages(files: Express.Multer.File[]) {
+  return saveImages(files, REPORT_IMAGES_DIR, "/uploads/report-images/");
+}
+
+export async function deleteReportImages(urls: string[]) {
+  await Promise.all(
+    urls.map((url) => unlink(path.join(REPORT_IMAGES_DIR, path.basename(url))).catch(() => undefined)),
   );
 }
 

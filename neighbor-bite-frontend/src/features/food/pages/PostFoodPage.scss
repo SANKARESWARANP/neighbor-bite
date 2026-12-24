@@ -424,3 +424,34 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+// ----- Editing (/my/posts/:id/edit) -----
+
+.post-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+
+  a:hover {
+    color: var(--green-3);
+  }
+
+  span {
+    color: var(--text);
+  }
+}
+
+.post-edit-note {
+  margin-bottom: 18px;
+}
+
+// Locked fields once someone has reserved
+.post-seg button:disabled,
+.post-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

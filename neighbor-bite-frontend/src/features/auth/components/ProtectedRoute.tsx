@@ -18,7 +18,7 @@ export default function ProtectedRoute({ role }: ProtectedRouteProps) {
   }
 
   if (role && user.role !== role) {
-    return <Navigate to="/feed" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   return <Outlet />;

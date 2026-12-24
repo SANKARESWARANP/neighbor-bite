@@ -10,6 +10,7 @@ export class AppError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** Optional machine-readable code, e.g. "NOT_ENOUGH_LEFT" */
     public readonly code?: string,
     /** Optional extra fields for the response, e.g. { available_quantity: 2 } */
     public readonly extra?: Record<string, unknown>,
@@ -53,8 +54,8 @@ export function errorHandler(
   if (error instanceof MulterError) {
     const messages: Partial<Record<MulterError["code"], string>> = {
       LIMIT_FILE_SIZE: "Each image must be 5 MB or smaller",
-      LIMIT_FILE_COUNT: "You can upload at most 5 images",
-      LIMIT_UNEXPECTED_FILE: 'Send images in the "images" field (at most 5)',
+      LIMIT_FILE_COUNT: "Too many images: food posts take up to 5, reports up to 3",
+      LIMIT_UNEXPECTED_FILE: 'Send images in the "images" field (up to 5 for food posts, 3 for reports)',
     };
     const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
     return res.status(status).json({ message: messages[error.code] ?? "Invalid file upload" });

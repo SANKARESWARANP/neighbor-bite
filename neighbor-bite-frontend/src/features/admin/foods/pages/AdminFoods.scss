@@ -1,0 +1,129 @@
+// Admin food post management (/admin/food-posts). The page frame, table, panel
+// and dialogs reuse Reservations.scss, MyFoodPosts.scss and AdminUsers.scss.
+
+// Ten status chips: let them scroll sideways on narrow screens.
+.af-tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+
+  .af-tab-flag:not(.on) .res-tab-count {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+}
+
+.au-table tbody tr.af-flagged {
+  box-shadow: inset 3px 0 0 var(--amber);
+}
+
+.af-post {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  b {
+    display: block;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.af-deadline {
+  white-space: nowrap;
+}
+
+// "Hidden" / "Removed" next to the status.
+.af-mod {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+
+  &.hidden {
+    background: var(--blue-soft);
+    color: var(--blue);
+  }
+
+  &.removed {
+    background: var(--red-soft);
+    color: var(--red);
+  }
+}
+
+.af-urgent,
+.af-reports {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.af-urgent {
+  margin-left: 6px;
+  background: var(--red-soft);
+  color: var(--red);
+
+  td > & {
+    margin-left: 0;
+  }
+}
+
+.af-reports {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.af-photos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+}
+
+.af-public {
+  align-self: flex-start;
+  font-size: 13px;
+}
+
+.af-gap {
+  margin-top: 8px;
+}
+
+// A reservation: name and quantity, its status, then the time.
+.au-history li.af-res {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+
+  small {
+    grid-column: 1 / -1;
+  }
+}
+
+.af-section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+
+  .res-link {
+    font-size: 12.5px;
+    font-weight: 400;
+  }
+}

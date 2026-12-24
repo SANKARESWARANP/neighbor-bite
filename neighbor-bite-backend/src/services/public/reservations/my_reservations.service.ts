@@ -1,6 +1,5 @@
 import QRCode from "qrcode";
 import { col, fn, Op } from "sequelize";
-import type { WhereOptions } from "sequelize";
 import {
   Address,
   Allergen,
@@ -13,26 +12,21 @@ import {
 } from "../../../models";
 import type { ReservationStatus } from "../../../models";
 import { AppError } from "../../../middleware/error_handler";
+import { expireOverdueReservations } from "../expiry/expiry.service";
 import { hashOtp, newNonce, newOtp, sha256, signQrToken } from "./pickup_credentials";
+import { ratingWhere } from "../reviews/ratings";
 
 /** The tabs on My reservations and the statuses each one shows. */
 export const RESERVATION_TABS = {
   active: ["ACTIVE"],
   completed: ["COMPLETED"],
-  cancelled: ["CANCELLED_BY_RECEIVER", "CANCELLED_BY_PROVIDER", "CANCELLED_BY_POST"],
+  cancelled: ["CANCELLED_BY_RECEIVER", "CANCELLED_BY_PROVIDER", "CANCELLED_BY_POST", "CANCELLED_BY_ADMIN"],
   expired: ["EXPIRED"],
 } satisfies Record<string, ReservationStatus[]>;
 export type ReservationTab = keyof typeof RESERVATION_TABS;
 
 // The exact pickup address is shown while the reservation is live or done.
 const EXACT_ADDRESS_STATUSES: ReservationStatus[] = ["ACTIVE", "COMPLETED"];
-
-export async function expireOverdue(where: WhereOptions) {
-  await Reservation.update(
-    { status: "EXPIRED", otp_hash: null, qr_nonce_hash: null },
-    { where: { [Op.and]: [where, { status: "ACTIVE", expires_at: { [Op.lte]: new Date() } }] } },
-  );
-}
 
 const postInclude = (withExtras: boolean) => ({
   model: FoodPost,
@@ -125,7 +119,7 @@ function summary(reservation: Reservation, cover: string | null) {
 
 // GET /api/reservations/mine?tab=active|completed|cancelled|expired&page&limit
 export async function listMyReservations(receiverId: number, tab: ReservationTab, page: number, limit: number) {
-  await expireOverdue({ receiver_id: receiverId });
+  await expireOverdueReservations({ receiver_id: receiverId });
 
   const [{ count, rows }, statusCounts] = await Promise.all([
     Reservation.findAndCountAll({
@@ -170,7 +164,7 @@ export async function listMyReservations(receiverId: number, tab: ReservationTab
 
 // GET /api/reservations/:id (the person who reserved, or the post's provider)
 export async function getReservation(viewerId: number, reservationId: number) {
-  await expireOverdue({ reservation_id: reservationId });
+  await expireOverdueReservations({ reservation_id: reservationId });
 
   const reservation = await Reservation.findByPk(reservationId, {
     include: [postInclude(true), { model: User, as: "receiver", attributes: ["user_id", "display_name", "avatar_url"] }],
@@ -185,7 +179,7 @@ export async function getReservation(viewerId: number, reservationId: number) {
   const [covers, rating] = await Promise.all([
     coverImages([post.food_post_id]),
     Review.findOne({
-      where: { reviewee_id: post.owner_id },
+      where: { reviewee_id: post.owner_id, ...ratingWhere("PROVIDER") },
       attributes: [
         [fn("AVG", col("rating")), "average"],
         [fn("COUNT", col("review_id")), "count"],
@@ -251,7 +245,7 @@ async function otpInUse(reservation: Reservation, otp: string) {
 // Codes are stored only as hashes, so they can't be shown twice: every call
 // makes a new OTP and QR and the previous ones stop working.
 export async function issuePickupCode(receiverId: number, reservationId: number) {
-  await expireOverdue({ reservation_id: reservationId });
+  await expireOverdueReservations({ reservation_id: reservationId });
 
   const reservation = await Reservation.findOne({
     where: { reservation_id: reservationId, receiver_id: receiverId },

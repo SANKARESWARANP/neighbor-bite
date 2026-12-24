@@ -202,7 +202,6 @@ FoodPost.init(
       { fields: ["owner_id", "created_at"] },
       { fields: ["category_id", "status", "available_until"] },
       { fields: ["status", "available_until"] },
-      // The map's area search.
       { fields: ["approximate_latitude", "approximate_longitude"] },
     ],
   },

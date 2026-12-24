@@ -12,7 +12,9 @@ export type ReservationStatus =
   | "EXPIRED"
   | "CANCELLED_BY_RECEIVER"
   | "CANCELLED_BY_PROVIDER"
-  | "CANCELLED_BY_POST";
+  | "CANCELLED_BY_POST"
+  // An admin suspended the receiver (or removed the reservation).
+  | "CANCELLED_BY_ADMIN";
 
 export type VerifiedMethod = "OTP" | "QR";
 
@@ -82,6 +84,7 @@ Reservation.init(
             "CANCELLED_BY_RECEIVER",
             "CANCELLED_BY_PROVIDER",
             "CANCELLED_BY_POST",
+            "CANCELLED_BY_ADMIN",
           ],
         ],
       },
@@ -133,6 +136,8 @@ Reservation.init(
     updatedAt: "updated_at",
     indexes: [
       { fields: ["food_post_id", "status"] },
+      // The expiry job looks for active reservations past their deadline.
+      { fields: ["status", "expires_at"] },
       { fields: ["receiver_id", "created_at"] },
     ],
   },

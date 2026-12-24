@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
+import { accountOf } from "./account_status";
 
 export interface AuthenticatedRequest extends Request {
     user?: {
@@ -11,7 +12,7 @@ export interface AuthenticatedRequest extends Request {
     };
 }
 
-export function AuthRequest(
+export async function AuthRequest(
     req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
@@ -25,6 +26,7 @@ export function AuthRequest(
         return res.status(401).json({ message: "Authentication required" });
     }
 
+    let userId: number;
     try {
         const payload = jwt.verify(token, env.jwtAccessSecret);
 
@@ -42,11 +44,38 @@ export function AuthRequest(
             role: payload.role,
             sessionId: typeof payload.sid === "number" ? payload.sid : undefined,
         };
-
-        next();
+        userId = payload.userId;
     } catch {
         return res.status(401).json({ message: "Invalid or expired access token" });
     }
+
+    // A suspended, deactivated or deleted account stops working straight away.
+    // 401 makes the app try a refresh, which then fails and logs the user out.
+    const account = await accountOf(userId);
+    if (!account || account.status !== "ACTIVE") {
+        return res.status(401).json({
+            message: account?.status === "SUSPENDED" ? "Your account has been suspended" : "Your account is not active",
+            code: account?.status === "SUSPENDED" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_INACTIVE",
+        });
+    }
+    // The role in the token may be out of date.
+    req.user.role = account.role;
+
+    next();
+}
+
+// Admin-only routes: a valid login whose account is an admin right now.
+export function AdminRequest(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+) {
+    return AuthRequest(req, res, () => {
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({ message: "Admins only", code: "FORBIDDEN" });
+        }
+        next();
+    });
 }
 
 // For routes guests can use too: with no token the request goes on as a guest;

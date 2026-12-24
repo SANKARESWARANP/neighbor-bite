@@ -33,6 +33,8 @@ export function outcomeText(reservation: ReservationSummary) {
       return `Cancelled by the provider · ${shortDate(reservation.updated_at)}`;
     case 'CANCELLED_BY_POST':
       return `The provider cancelled the whole post · ${shortDate(reservation.updated_at)}`;
+    case 'CANCELLED_BY_ADMIN':
+      return `Cancelled by the NeighborBite team · ${shortDate(reservation.updated_at)}`;
     case 'EXPIRED':
       return `Not collected · deadline passed ${shortDate(reservation.expires_at)}`;
     default:

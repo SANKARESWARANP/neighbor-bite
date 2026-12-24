@@ -865,7 +865,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <main class="wf-stage">
     <div class="wf-bar">
       <button class="wf-icon" id="tIndex" title="Toggle screen index"><svg class="i sm"><use href="#i-menu"/></svg></button>
-      <div class="wf-crumb"><span class="wf-code" id="wfCode">P01</span><span class="grp" id="wfGroup">Public</span><span class="grp">/</span><b id="wfTitle">Landing Page</b></div>
+      <div class="wf-crumb"><span class="wf-code" id="wfCode">P04</span><span class="grp" id="wfGroup">Public</span><span class="grp">/</span><b id="wfTitle">Login</b></div>
       <div class="wf-sp"></div>
       <div class="seg" id="devSeg">
         <button data-dev="desktop" class="on" title="Desktop (1440)"><svg class="i sm"><use href="#i-device"/></svg><span class="lbl">Desktop</span></button>
@@ -1069,14 +1069,14 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
       <div class="phase-b">
         <div>
           <h4>Frontend (React + TypeScript)</h4>
-          <ul class="plist"><li>Vite + React + TS, React Router, TanStack Query, React Hook Form + Zod</li><li>Design tokens from R01 as CSS variables (dark theme)</li><li>Base components: Button, Input, Select, Badge, Modal, Toast, Tabs, Skeleton, EmptyState</li><li>Layout shells: Public, Auth, User (sidebar + bottom tabs) and Admin</li><li>API client with access token and silent refresh, AuthContext, protected and admin-only routes</li></ul>
+          <ul class="plist"><li>Vite + React + TS, React Router, TanStack Query, React Hook Form + Zod</li><li>Design tokens from R01 as CSS variables (dark theme)</li><li>Base components: Button, Input, Select, Badge, Modal, Toast, Tabs, Skeleton, EmptyState</li><li>Layout shells: Auth, User (sidebar + bottom tabs) and Admin</li><li>API client with access token and silent refresh, AuthContext, protected and admin-only routes</li></ul>
           <h4>Backend (Node + Express + TypeScript)</h4>
           <ul class="plist"><li>Folder structure: routes → controllers → services → models</li><li>Sequelize + MySQL 8 with migrations and seeders (admin user, food categories)</li><li>Config validation, central error handler, request logging, helmet, CORS, rate limiting</li><li>Auth: bcrypt password hashing, JWT access token (15 min) plus a rotating refresh token in an httpOnly cookie</li><li>Email/SMS OTP for verification and password reset</li></ul>
         </div>
         <div>
           <h4>Database tables</h4><div class="chips"><code class="tbl">users</code><code class="tbl">refresh_tokens</code><code class="tbl">verification_codes</code><code class="tbl">addresses</code><code class="tbl">user_preferences</code><code class="tbl">audit_logs</code></div>
           <h4>Key APIs</h4><ul class="apis"><li><code>POST /api/auth/register · login · logout · refresh</code></li><li><code>POST /api/auth/forgot-password · reset-password</code></li><li><code>GET / PATCH /api/me</code>, <code>/api/me/addresses</code></li></ul>
-          <h4>Screens delivered</h4><div class="chips" data-scr="R01,P01,P02,P03,P04,P05,P06,P08,U25,U26"></div>
+          <h4>Screens delivered</h4><div class="chips" data-scr="R01,P04,P05,P06,P08,U25,U26"></div>
           <h4>Done when</h4><ul class="plist dw"><li>Register → log in → refresh → log out works end to end</li><li>Password reset logs out all sessions</li><li>Profile and saved addresses can be edited</li><li>Lint and unit tests run in CI</li></ul>
         </div>
       </div>
@@ -1095,7 +1095,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
           <h4>Database tables</h4><div class="chips"><code class="tbl">food_categories</code><code class="tbl">food_posts</code><code class="tbl">food_images</code><code class="tbl">allergens</code><code class="tbl">food_post_allergens</code></div>
           <p class="xs muted mt8"><code>food_posts</code> stores total, available, reserved and collected quantities from the start (spec §8).</p>
           <h4>Key APIs</h4><ul class="apis"><li><code>POST /api/uploads/food-images</code></li><li><code>POST · PATCH /api/foods</code></li><li><code>GET /api/foods?q&amp;category&amp;veg&amp;radius&amp;sort&amp;page</code></li><li><code>GET /api/foods/:id</code>, <code>GET /api/foods/map?bbox</code></li><li><code>GET /api/categories</code></li></ul>
-          <h4>Screens delivered</h4><div class="chips" data-scr="U02,U03,U06,U07,U08,U09,U10,U11,U12,U13,A03"></div>
+          <h4>Screens delivered</h4><div class="chips" data-scr="U06,U07,U08,U09,U10,U11,U12,U13,A03"></div>
           <h4>Done when</h4><ul class="plist dw"><li>A post can be created with 1–5 images</li><li>Nearby list is sorted by distance, with filters and pagination</li><li>Expired posts disappear automatically</li><li>Edits can't reduce quantity below what's reserved plus collected</li></ul>
         </div>
       </div>
@@ -1114,7 +1114,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
           <h4>Database tables</h4><div class="chips"><code class="tbl">reservations</code><code class="tbl">idempotency_keys</code></div>
           <p class="xs muted mt8">Indexes: <code>(food_id, status)</code> and <code>(receiver_id, created_at)</code></p>
           <h4>Key APIs</h4><ul class="apis"><li><code>POST /api/foods/:id/reservations</code></li><li><code>GET /api/reservations/mine</code>, <code>GET /api/reservations/:id</code></li><li><code>POST /api/reservations/:id/cancel</code></li><li><code>POST /api/foods/:id/cancel</code>, <code>GET /api/foods/:id/manage</code></li><li><code>GET /api/dashboard/summary</code></li></ul>
-          <h4>Screens delivered</h4><div class="chips" data-scr="U01,U07,U14,U15,U16,U17,U18,U22"></div>
+          <h4>Screens delivered</h4><div class="chips" data-scr="U01,U07,U14,U15,U16,U17,U18"></div>
           <h4>Done when</h4><ul class="plist dw"><li>The spec §5 example (10 → 3 + 2 + 2 → 3 left) passes as an automated test</li><li>50 parallel requests on 10 units reserve exactly 10</li><li>Cancelling gives quantity back only while the post is still active</li><li>Cancelling a post cancels every active reservation and keeps the history</li></ul>
         </div>
       </div>
@@ -1125,14 +1125,14 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
       <div class="phase-b">
         <div>
           <h4>Frontend</h4>
-          <ul class="plist"><li>Pickup code card with an OTP/QR toggle (<code>qrcode.react</code>)</li><li>Provider verify screen: OTP input and camera scanner (<code>html5-qrcode</code>)</li><li>Success screen, collection history and the donation and collection summaries</li></ul>
+          <ul class="plist"><li>Pickup code card with an OTP/QR toggle (<code>qrcode.react</code>)</li><li>Provider verify screen: OTP input and camera scanner (<code>html5-qrcode</code>)</li><li>Success screen, and the donation and collection summaries</li></ul>
           <h4>Backend</h4>
           <ul class="plist"><li>OTP: 6 digits from <code>crypto.randomInt</code>, stored only as a hash</li><li>QR: an HMAC-signed token {reservationId, nonce, expiry}</li><li>The credentials endpoint is visible to the receiver only</li><li>Verification only searches the caller's own posts, and allows 5 attempts per 15 min</li><li>In one transaction: set the reservation to <code>COMPLETED</code>, reserved −= q, collected += q, and mark the post COMPLETED when nothing is left</li></ul>
         </div>
         <div>
           <h4>Database changes</h4><div class="chips"><code class="tbl">reservations.otp_hash</code><code class="tbl">qr_nonce_hash</code><code class="tbl">credential_used_at</code><code class="tbl">verified_method</code><code class="tbl">verified_at</code></div>
           <h4>Key APIs</h4><ul class="apis"><li><code>GET /api/reservations/:id/credentials</code></li><li><code>POST /api/collections/verify</code></li><li><code>GET /api/me/stats/donations · collections</code></li><li><code>GET /api/history/donations · collections</code></li></ul>
-          <h4>Screens delivered</h4><div class="chips" data-scr="U04,U05,U17,U19,U20,U22"></div>
+          <h4>Screens delivered</h4><div class="chips" data-scr="U04,U05,U17,U19,U20"></div>
           <h4>Done when</h4><ul class="plist dw"><li>A code works only once</li><li>Wrong provider, cancelled or expired reservations are rejected with the same generic error</li><li>The verification method and time are saved</li></ul>
         </div>
       </div>
@@ -1218,156 +1218,6 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   </div>
 </section>
 <!-- ======================= PUBLIC ======================= -->
-<section data-screen="landing" data-code="P01" data-group="Public" data-title="Landing Page" data-shell="public" data-nav="landing" data-route="/">
-  <div class="hero">
-    <div>
-      <span class="eyebrow"><i data-i="spark"></i>Community food sharing, with AI assistance</span>
-      <h1 class="display">Share surplus food.<br><span class="g">Feed your neighbourhood.</span></h1>
-      <p class="lead">Post extra food from your home, restaurant or event in under a minute. People nearby reserve what they need and collect it using a secure OTP or QR code.</p>
-      <div class="row wrap gap12 mt24">
-        <a class="btn btn-primary btn-lg" href="#register">Get started, it's free <i data-i="right"></i></a>
-        <a class="btn btn-outline btn-lg" href="#available-food"><i data-i="pin"></i>Browse food near me</a>
-      </div>
-      <div class="trust"><div class="av-stack"><span class="avatar">PS</span><span class="avatar b">AK</span><span class="avatar a">RM</span><span class="avatar v">JD</span></div><span><b style="color:var(--text)">1,240 neighbours</b> shared food this week</span></div>
-    </div>
-    <div class="hero-visual">
-      <div class="float"><div class="li-ic"><i data-i="check-c"></i></div><div><b>Collection verified</b><div class="xs muted">OTP · 3 packets · 7:42 PM</div></div></div>
-      <div data-cards="1"></div>
-      <div class="toast"><div class="li-ic"><i data-i="bell"></i></div><div><div class="t">New reservation</div><div class="s">Arun reserved 3 packets of Veg Biryani</div></div></div>
-    </div>
-  </div>
-  <div class="stats-strip">
-    <div><b>48,200+</b><span>meals shared</span></div>
-    <div><b>3,900</b><span>active providers</span></div>
-    <div><b>92%</b><span>pickup success rate</span></div>
-    <div><b>18</b><span>cities</span></div>
-  </div>
-  <div class="pub-sec">
-    <div class="sec-head"><span class="kick">How it works</span><h2>From extra food to a full plate in four steps</h2><p>Anyone can share and anyone can collect. You don't need a fixed provider or receiver role.</p></div>
-    <div class="grid c4">
-      <div class="step-card"><span class="n">01</span><div class="si"><i data-i="camera" class="lg"></i></div><h3>Post food</h3><p>Snap a photo. AI suggests the name and category, and you add the quantity, deadline and safety details.</p></div>
-      <div class="step-card"><span class="n">02</span><div class="si"><i data-i="search" class="lg"></i></div><h3>Discover nearby</h3><p>Browse by distance, category and veg/non-veg, or just ask the AI assistant.</p></div>
-      <div class="step-card"><span class="n">03</span><div class="si"><i data-i="ticket" class="lg"></i></div><h3>Reserve instantly</h3><p>Choose the quantity you need. It's held for you right away and the provider is notified.</p></div>
-      <div class="step-card"><span class="n">04</span><div class="si"><i data-i="qr" class="lg"></i></div><h3>Collect securely</h3><p>Show your one-time OTP or QR code at pickup. The provider verifies it and you're done.</p></div>
-    </div>
-  </div>
-  <div class="pub-sec alt">
-    <div class="sec-head"><span class="kick">Features</span><h2>Built for real food, real people</h2></div>
-    <div class="grid c3">
-      <div class="feat"><div class="si"><i data-i="map"></i></div><h3>Nearby discovery</h3><p>Map and list views sorted by distance, with filters for category, diet and deadline.</p></div>
-      <div class="feat"><div class="si"><i data-i="box"></i></div><h3>No over-booking</h3><p>Quantities update instantly, so two people can never reserve the same last packet.</p></div>
-      <div class="feat"><div class="si"><i data-i="shield"></i></div><h3>Secure pickup</h3><p>Single-use OTP and QR codes. Only the provider can confirm a pickup.</p></div>
-      <div class="feat"><div class="si"><i data-i="bell"></i></div><h3>Live notifications</h3><p>Real-time alerts for reservations, cancellations, reminders and completed pickups.</p></div>
-      <div class="feat"><div class="si"><i data-i="spark"></i></div><h3>AI that helps</h3><p>Photo recognition, description writing, smart recommendations and a food assistant.</p></div>
-      <div class="feat"><div class="si"><i data-i="thermo"></i></div><h3>Food safety first</h3><p>Preparation time, storage, allergens and deadlines are required on every post.</p></div>
-    </div>
-  </div>
-  <div class="pub-sec">
-    <div class="split even" style="align-items:center">
-      <div class="sec-head" style="margin:0"><span class="kick">AI food assistant</span><h2>Just ask: "vegetarian food near me?"</h2><p>The assistant searches live listings you're allowed to see and answers with real results you can reserve in one tap.</p>
-        <a class="btn btn-outline mt20" href="#assistant"><i data-i="spark"></i>See the assistant</a></div>
-      <div class="card pad">
-        <div class="chat">
-          <div class="msg me"><div class="bubble">Find vegetarian food within 3 km I can collect tonight</div></div>
-          <div class="msg ai"><div class="ai-av"><i data-i="spark" class="sm"></i></div><div class="bubble">I found <b>3 vegetarian listings</b> within 3 km that close after 8 PM. The nearest is <b>Sambar Rice &amp; Poriyal</b> (0.8 km, 6 portions, until 10:00 PM).</div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="band">
-    <div><h2>Have extra food tonight?</h2><p class="mt4">Post it in under a minute. Someone nearby is looking for a meal.</p></div>
-    <div class="row gap12 wrap"><a class="btn btn-primary btn-lg" href="#post-food"><i data-i="plus"></i>Post food</a><a class="btn btn-outline btn-lg" href="#how-it-works">How it works</a></div>
-  </div>
-  <div class="dev-notes">
-    <h4>Purpose</h4><p>Marketing page for logged-out users. Two main CTAs: Register and Browse food.</p>
-    <h4>Data / API</h4><ul><li><code>GET /api/public/stats</code> for the stats strip (cache for 10 min)</li></ul>
-    <h4>Notes</h4><ul><li>"Browse food near me" asks for location permission. If the user is logged out, show the public listing with approximate locations only.</li><li>The hero card is a static sample, not live data.</li></ul>
-  </div>
-</section>
-
-<section data-screen="about" data-code="P02" data-group="Public" data-title="About NeighborBite" data-shell="public" data-nav="about" data-route="/about">
-  <div class="page-hero"><span class="eyebrow"><i data-i="heart"></i>Our mission</span><h1>Good food should feed people, <span class="g">not landfills.</span></h1><p>NeighborBite connects people who have surplus food with neighbours who need it, safely, quickly and with dignity.</p></div>
-  <div class="pub-sec" style="padding-top:24px">
-    <div class="split even" style="align-items:center">
-      <div class="ph" style="height:300px"><span class="ph-l"><i data-i="image" class="xl"></i>Community photo / illustration</span></div>
-      <div><span class="kick sm g b" style="letter-spacing:.14em;text-transform:uppercase">Our story</span><h2 style="font-size:28px;letter-spacing:-.02em;margin:8px 0 12px">Started at a wedding with 200 plates left over</h2><p>Every day, restaurants, hostels, events and families throw away food that could still be eaten. We built NeighborBite so anyone can share it in under a minute and someone nearby can collect it within the hour.</p><p class="mt12">Everyone has the same account, so you can share food on Monday and collect it on Friday. Safety details, secure pickup and fair quantity rules are part of every step.</p></div>
-    </div>
-  </div>
-  <div class="pub-sec alt">
-    <div class="sec-head"><span class="kick">What we believe</span><h2>Our values</h2></div>
-    <div class="grid c3">
-      <div class="feat"><div class="si"><i data-i="shield"></i></div><h3>Safety before speed</h3><p>Every post has preparation time, storage, allergens and a hard collection deadline.</p></div>
-      <div class="feat"><div class="si"><i data-i="users"></i></div><h3>Dignity for everyone</h3><p>No questions asked, and no public "receiver" labels. Just neighbours helping neighbours.</p></div>
-      <div class="feat"><div class="si"><i data-i="globe"></i></div><h3>Less waste</h3><p>We measure our success in meals collected, not in posts created.</p></div>
-    </div>
-  </div>
-  <div class="pub-sec">
-    <div class="sec-head"><span class="kick">Impact so far</span><h2>Numbers we're proud of</h2></div>
-    <div class="grid c4">
-      <div class="card kpi"><span class="k-l">Meals collected</span><span class="k-v">48,200</span></div>
-      <div class="card kpi"><span class="k-l">Food saved (estimated)</span><span class="k-v">21.6 <small>tonnes</small></span></div>
-      <div class="card kpi"><span class="k-l">Partner organisations</span><span class="k-v">320</span></div>
-      <div class="card kpi"><span class="k-l">Average pickup time</span><span class="k-v">38 <small>min</small></span></div>
-    </div>
-    <h2 class="sec-t">Team</h2>
-    <div class="grid c4">
-      <div class="card pad center stack s8" style="align-items:center"><span class="avatar lg">MS</span><b>Meera S.</b><span class="xs muted">Founder · Product</span></div>
-      <div class="card pad center stack s8" style="align-items:center"><span class="avatar lg b">RK</span><b>Rahul K.</b><span class="xs muted">Engineering</span></div>
-      <div class="card pad center stack s8" style="align-items:center"><span class="avatar lg a">FA</span><b>Fatima A.</b><span class="xs muted">Community &amp; Safety</span></div>
-      <div class="card pad center stack s8" style="align-items:center"><span class="avatar lg v">JD</span><b>John D.</b><span class="xs muted">AI &amp; Data</span></div>
-    </div>
-    <h2 class="sec-t">Partners</h2>
-    <div class="grid c5"><div class="ph" style="height:64px"><span class="ph-l">Logo</span></div><div class="ph" style="height:64px"><span class="ph-l">Logo</span></div><div class="ph" style="height:64px"><span class="ph-l">Logo</span></div><div class="ph" style="height:64px"><span class="ph-l">Logo</span></div><div class="ph" style="height:64px"><span class="ph-l">Logo</span></div></div>
-  </div>
-  <div class="dev-notes"><h4>Purpose</h4><p>Static content page. Keep the copy in a CMS or a JSON file so non-developers can edit it.</p><h4>Data</h4><ul><li>Impact numbers can reuse <code>GET /api/public/stats</code></li></ul></div>
-</section>
-
-<section data-screen="how-it-works" data-code="P03" data-group="Public" data-title="How It Works" data-shell="public" data-nav="how-it-works" data-route="/how-it-works">
-  <div class="page-hero"><span class="eyebrow"><i data-i="info"></i>Guide</span><h1>How NeighborBite works</h1><p>One account lets you both share and collect food. Here's what happens at each step.</p></div>
-  <div class="pub-sec" style="padding-top:16px">
-    <div class="tabs-scope">
-      <div class="row" style="justify-content:center"><div class="seg green"><button class="on" data-tab="share"><i data-i="plus" class="sm"></i>I want to share food</button><button data-tab="collect"><i data-i="search" class="sm"></i>I want to collect food</button></div></div>
-      <div class="mt24 on" data-panel="share">
-        <div class="grid c4">
-          <div class="step-card"><span class="n">STEP 1</span><h3>Post your food</h3><p>Add photos, the quantity, preparation time, storage, allergens and pickup location. AI can fill in the name and category.</p></div>
-          <div class="step-card"><span class="n">STEP 2</span><h3>Get reservations</h3><p>You're notified instantly whenever someone reserves part of the quantity.</p></div>
-          <div class="step-card"><span class="n">STEP 3</span><h3>Verify the pickup</h3><p>Enter the receiver's 6-digit OTP or scan their QR code. Only you can verify pickups for your post.</p></div>
-          <div class="step-card"><span class="n">STEP 4</span><h3>Done and rated</h3><p>The pickup is recorded in your donation history, and you can review the receiver.</p></div>
-        </div>
-      </div>
-      <div class="mt24" data-panel="collect">
-        <div class="grid c4">
-          <div class="step-card"><span class="n">STEP 1</span><h3>Find food</h3><p>Browse nearby listings, filter by veg/non-veg or category, or ask the AI assistant.</p></div>
-          <div class="step-card"><span class="n">STEP 2</span><h3>Reserve a quantity</h3><p>Choose how much you need, up to what's available. It's held for you immediately.</p></div>
-          <div class="step-card"><span class="n">STEP 3</span><h3>Pick up on time</h3><p>Go before the deadline and show your OTP or QR code to the provider.</p></div>
-          <div class="step-card"><span class="n">STEP 4</span><h3>Enjoy and review</h3><p>Check the food before eating. Leave a review or report a problem.</p></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="pub-sec alt">
-    <div class="split even">
-      <div><div class="sec-head" style="margin-bottom:16px"><span class="kick">Fair quantities</span><h2>No one can reserve food that's already taken</h2><p>Every reservation instantly reduces the available quantity. Cancellations put it back.</p></div>
-        <div class="alert info"><i data-i="info"></i><div>Example: a provider posts <b>10 packets</b>. After three reservations (3 + 2 + 2), <b>3 packets</b> remain. A fourth person can reserve at most 3.</div></div></div>
-      <div class="card">
-        <div class="table-wrap"><table class="table" style="min-width:0"><thead><tr><th>Receiver</th><th class="num">Quantity</th><th class="num">Available after</th></tr></thead>
-        <tbody><tr><td>Receiver A</td><td class="num">3</td><td class="num">7</td></tr><tr><td>Receiver B</td><td class="num">2</td><td class="num">5</td></tr><tr><td>Receiver C</td><td class="num">2</td><td class="num">3</td></tr><tr><td><b>Total reserved</b></td><td class="num"><b>7</b></td><td class="num"><b class="g">3 left</b></td></tr></tbody></table></div>
-        <div class="card-b" style="border-top:1px solid var(--border)"><div data-q="10,3,7,0" data-leg="packets"></div></div>
-      </div>
-    </div>
-  </div>
-  <div class="pub-sec">
-    <div class="sec-head"><span class="kick">FAQ</span><h2>Common questions</h2></div>
-    <div class="stack s8" style="max-width:820px">
-      <details class="faq" open><summary>Do I need to be a restaurant to share food?</summary><p>No. Individuals, families, restaurants, hotels and organisations all use the same account.</p></details>
-      <details class="faq"><summary>What happens if the provider cancels?</summary><p>Your reservation is marked "Cancelled by provider" and you're notified straight away. If the whole post is cancelled, every reservation on it is cancelled automatically.</p></details>
-      <details class="faq"><summary>Is the food guaranteed to be safe?</summary><p>No. Providers must declare the preparation time, storage and allergens, but you should always inspect food before eating it. AI image recognition is never proof of safety.</p></details>
-      <details class="faq"><summary>Why do I need an OTP or QR code?</summary><p>It proves the right person collected the right reservation. Codes are single-use and expire with the reservation.</p></details>
-    </div>
-  </div>
-  <div class="dev-notes"><h4>Purpose</h4><p>Explains both roles. The tabs are client-side only.</p><h4>Notes</h4><ul><li>The quantity example comes from spec §5 Step 5. Keep it in sync with the backend rules.</li><li>The FAQ can be served from <code>GET /api/public/faq</code> later.</li></ul></div>
-</section>
-
 <section data-screen="login" data-code="P04" data-group="Public" data-title="Login" data-shell="auth" data-route="/login">
   <h1>Welcome back</h1>
   <p class="muted sm">Log in to share and collect food near you.</p>
@@ -1441,7 +1291,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     <div class="row gap8"><a class="btn btn-outline" href="#assistant"><i data-i="spark"></i>Ask AI</a><a class="btn btn-primary" href="#post-food"><i data-i="plus"></i>Post food</a></div>
   </div>
   <div class="grid c4">
-    <a class="card kpi" href="#nearby-food"><span class="k-l"><span class="k-ic"><i data-i="pin"></i></span>Food available nearby</span><span class="k-v">24 <small>posts</small></span><span class="k-d">136 portions within 5 km</span></a>
+    <a class="card kpi" href="#available-food"><span class="k-l"><span class="k-ic"><i data-i="pin"></i></span>Food available nearby</span><span class="k-v">24 <small>posts</small></span><span class="k-d">136 portions within 5 km</span></a>
     <a class="card kpi" href="#my-posts"><span class="k-l"><span class="k-ic a"><i data-i="box"></i></span>My active posts</span><span class="k-v">2</span><span class="k-d">5 pickups pending</span></a>
     <a class="card kpi" href="#my-reservations"><span class="k-l"><span class="k-ic b"><i data-i="ticket"></i></span>My active reservations</span><span class="k-v">1</span><span class="k-d amber">Collect by 9:30 PM</span></a>
     <a class="card kpi" href="#donation-summary"><span class="k-l"><span class="k-ic v"><i data-i="heart"></i></span>Completed donations</span><span class="k-v">18</span><span class="k-d"><span class="up">+3</span> this month</span></a>
@@ -1449,12 +1299,12 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <div class="split mt20">
     <div class="stack s20">
       <div class="card">
-        <div class="card-h"><h2><i data-i="spark" class="g"></i>Recommended for you</h2><a class="more" href="#nearby-food">See all</a></div>
+        <div class="card-h"><h2><i data-i="spark" class="g"></i>Recommended for you</h2><a class="more" href="#available-food">See all</a></div>
         <div class="card-b"><div class="cards c3f" data-cards="2,6,4"></div>
           <p class="xs muted mt12 row"><i data-i="info" class="sm"></i>Ranked by AI using your location, veg preference and pickup deadlines.</p></div>
       </div>
       <div class="card">
-        <div class="card-h"><h2>Recently added</h2><a class="more" href="#recent-food">View all</a></div>
+        <div class="card-h"><h2>Recently added</h2><a class="more" href="#available-food">View all</a></div>
         <div class="list" data-rows="2,7,1,4"></div>
       </div>
     </div>
@@ -1490,35 +1340,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   </div>
 </section>
 
-<section data-screen="nearby-food" data-code="U02" data-group="User app" data-sub="Dashboard" data-title="Nearby Food" data-shell="user" data-nav="dashboard" data-route="/app/nearby">
-  <div class="crumbs"><a href="#dashboard">Dashboard</a><i data-i="right"></i><span>Nearby food</span></div>
-  <div class="page-h">
-    <div><h1>Nearby food</h1><p>Sorted by distance from <b style="color:var(--text)">Anna Nagar, Chennai</b> · <a class="g3">Change location</a></p></div>
-    <div class="row gap8 wrap"><div class="chips"><span class="chip">1 km</span><span class="chip">3 km</span><span class="chip on">5 km</span><span class="chip">10 km</span></div><a class="btn btn-outline btn-sm" href="#map-view"><i data-i="map" class="sm"></i>Map</a></div>
-  </div>
-  <div data-x="map" data-h="200" class="mb16"></div>
-  <div class="cards" data-cards="2,1,5,3,8,4,6,7"></div>
-  <div class="center mt20"><button class="btn btn-outline">Load more</button></div>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>GET /api/foods?lat&amp;lng&amp;radius=5&amp;sort=distance&amp;page</code></li></ul><h4>Backend</h4><ul><li>MySQL: store <code>POINT SRID 4326</code> with a <code>SPATIAL INDEX</code> and use <code>ST_Distance_Sphere</code>, or pre-filter with a bounding box</li><li>Only return <code>AVAILABLE</code> and <code>PARTIALLY_RESERVED</code> posts where <code>available_until &gt; NOW()</code></li></ul><h4>Privacy</h4><ul><li>Return approximate coordinates (rounded to about 300 m) until the user has reserved</li></ul></div>
-</section>
-
-<section data-screen="recent-food" data-code="U03" data-group="User app" data-sub="Dashboard" data-title="Recent Food Listings" data-shell="user" data-nav="dashboard" data-route="/app/recent">
-  <div class="crumbs"><a href="#dashboard">Dashboard</a><i data-i="right"></i><span>Recent listings</span></div>
-  <div class="page-h">
-    <div><h1>Recently added</h1><p class="row"><span class="badge b-green">Live</span>New posts appear here automatically</p></div>
-    <div class="seg"><button class="on">Last hour</button><button>Today</button><button>All active</button></div>
-  </div>
-  <div class="card">
-    <div class="group-h">Last hour</div>
-    <div class="list" data-rows="2,7,1,8"></div>
-    <div class="group-h">Earlier today</div>
-    <div class="list" data-rows="4,3,5,6,9"></div>
-    <div class="pager"><span>Showing 9 of 31</span><button class="btn btn-outline btn-sm">Load more</button></div>
-  </div>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>GET /api/foods?sort=recent&amp;cursor=</code> uses cursor pagination</li></ul><h4>Real-time</h4><ul><li>Listen for <code>food:created</code> in the geo room <code>geo:{geohash5}</code> and prepend it with a highlight animation</li><li>On <code>food:updated</code>, patch the quantity and status in place</li></ul></div>
-</section>
-
-<section data-screen="donation-summary" data-code="U04" data-group="User app" data-sub="Dashboard" data-title="My Donation Summary" data-shell="user" data-nav="history" data-route="/app/summary/donations">
+<section data-screen="donation-summary" data-code="U04" data-group="User app" data-sub="Dashboard" data-title="My Donation Summary" data-shell="user" data-nav="dashboard" data-route="/app/summary/donations">
   <div class="crumbs"><a href="#dashboard">Dashboard</a><i data-i="right"></i><span>Donation summary</span></div>
   <div class="page-h"><div><h1>My donation summary</h1><p>What you've shared through NeighborBite</p></div>
     <div class="row gap8"><select class="select" style="width:160px;height:36px"><option>Last 6 months</option><option>This year</option><option>All time</option></select><button class="btn btn-outline btn-sm"><i data-i="download" class="sm"></i>Export</button></div></div>
@@ -1533,7 +1355,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     <div class="card"><div class="card-h"><h2>Portions by category</h2></div><div class="card-b"><div data-x="hbars" data-v="168,62,40,28,14" data-l="Cooked meals,Bakery,Fruits &amp; veg,Packaged food,Snacks &amp; sweets"></div></div></div>
   </div>
   <div class="card mt20">
-    <div class="card-h"><h2>Recent completed donations</h2><a class="more" href="#history">Full history</a></div>
+    <div class="card-h"><h2>Recent completed donations</h2><a class="more" href="#my-posts">All posts</a></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Food</th><th class="num">Shared</th><th class="num">Collected</th><th>Receivers</th><th>Status</th></tr></thead><tbody>
       <tr><td>09 Nov</td><td><span class="row"><span class="vm"></span>Lemon Rice</span></td><td class="num">15</td><td class="num">15</td><td>5</td><td><b data-s="COMPLETED"></b></td></tr>
       <tr><td>06 Nov</td><td><span class="row"><span class="vm"></span>Chapati &amp; Dal</span></td><td class="num">12</td><td class="num">10</td><td>4</td><td><b data-s="EXPIRED"></b></td></tr>
@@ -1544,7 +1366,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   <div class="dev-notes"><h4>API</h4><ul><li><code>GET /api/me/stats/donations?from&amp;to</code> returns totals, a monthly series and a category breakdown</li></ul><h4>Notes</h4><ul><li>Count "collected" only from <code>reservations.status=COMPLETED</code> (the sum of <code>collected_qty</code>)</li><li>An expired post with partial pickups still counts its collected quantity</li></ul></div>
 </section>
 
-<section data-screen="collection-summary" data-code="U05" data-group="User app" data-sub="Dashboard" data-title="My Collection Summary" data-shell="user" data-nav="history" data-route="/app/summary/collections">
+<section data-screen="collection-summary" data-code="U05" data-group="User app" data-sub="Dashboard" data-title="My Collection Summary" data-shell="user" data-nav="dashboard" data-route="/app/summary/collections">
   <div class="crumbs"><a href="#dashboard">Dashboard</a><i data-i="right"></i><span>Collection summary</span></div>
   <div class="page-h"><div><h1>My collection summary</h1><p>Food you've reserved and collected</p></div><select class="select" style="width:160px;height:36px"><option>Last 6 months</option></select></div>
   <div class="grid c4">
@@ -1555,7 +1377,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   </div>
   <div class="split even mt20">
     <div class="card"><div class="card-h"><h2>Collections per month</h2></div><div class="card-b"><div data-x="bars" data-v="3,5,4,6,5,4" data-l="Jun,Jul,Aug,Sep,Oct,Nov" data-h="200" data-unit="collections"></div></div></div>
-    <div class="card"><div class="card-h"><h2>Recent collections</h2><a class="more" href="#history">Full history</a></div>
+    <div class="card"><div class="card-h"><h2>Recent collections</h2><a class="more" href="#my-reservations">All reservations</a></div>
       <div class="list">
         <div class="li"><div class="li-ic v"><i data-i="check"></i></div><div class="grow"><div class="t">Idli &amp; Sambar · 4 pcs</div><div class="s">Saravana Mess · 08 Nov, 8:10 PM · OTP</div></div><b data-s="COMPLETED"></b></div>
         <div class="li"><div class="li-ic v"><i data-i="check"></i></div><div class="grow"><div class="t">Fruit Basket · 2 kg</div><div class="s">Green Grocers · 05 Nov, 5:40 PM · QR</div></div><b data-s="COMPLETED"></b></div>
@@ -2095,30 +1917,6 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     </div>
   </div>
   <div class="dev-notes"><h4>API</h4><ul><li><code>GET /api/notifications?filter&amp;cursor</code></li><li><code>PATCH /api/notifications/:id/read</code>, <code>POST /api/notifications/read-all</code></li></ul><h4>Socket.IO</h4><ul><li>The client joins <code>user:{id}</code> after a JWT handshake (<code>auth.token</code>)</li><li>The server emits <code>notification:new</code> {id, type, title, body, link, createdAt}</li><li>Persist first, then emit, so the database stays the source of truth</li></ul><h4>Types (spec §7, §11)</h4><ul><li><code>RESERVATION_CREATED</code>, <code>RESERVATION_CANCELLED</code>, <code>POST_CANCELLED</code>, <code>DEADLINE_APPROACHING</code>, <code>COLLECTION_REMINDER</code>, <code>COLLECTION_COMPLETED</code>, <code>ACCOUNT</code></li></ul><h4>DB</h4><ul><li><code>notifications</code>(id, user_id, type, title, body, link, data JSON, read_at, created_at), indexed on (user_id, created_at)</li></ul></div>
-</section>
-
-<section data-screen="history" data-code="U22" data-group="User app" data-sub="Other" data-title="Food History" data-shell="user" data-nav="history" data-route="/history">
-  <div class="page-h"><div><h1>Food history</h1><p>Every donation and collection, including cancelled and expired ones.</p></div><button class="btn btn-outline btn-sm"><i data-i="download" class="sm"></i>Export CSV</button></div>
-  <div class="tabs-scope">
-    <div class="row between wrap gap12 mb16"><div class="seg green"><button class="on" data-tab="don"><i data-i="heart" class="sm"></i>Donations</button><button data-tab="col"><i data-i="box" class="sm"></i>Collections</button></div>
-      <div class="row gap8 wrap"><div class="input-ic"><i data-i="search"></i><input class="input" style="height:36px;width:200px" placeholder="Search food"></div><select class="select" style="height:36px;width:150px"><option>All statuses</option></select><select class="select" style="height:36px;width:150px"><option>Last 3 months</option></select></div></div>
-    <div data-panel="don" class="on"><div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Food</th><th class="num">Total</th><th class="num">Collected</th><th class="num">Receivers</th><th>Status</th><th></th></tr></thead><tbody>
-      <tr><td>Today</td><td><span class="row"><span class="vm"></span>Chapati &amp; Dal</span></td><td class="num">12</td><td class="num">2</td><td class="num">1</td><td><b data-s="PARTIALLY_RESERVED"></b></td><td class="right"><a class="btn btn-ghost btn-xs" href="#post-details">View</a></td></tr>
-      <tr><td>Today</td><td><span class="row"><span class="vm"></span>Paneer Fried Rice</span></td><td class="num">6</td><td class="num">2</td><td class="num">1</td><td><b data-s="FULLY_RESERVED"></b></td><td class="right"><a class="btn btn-ghost btn-xs" href="#post-details">View</a></td></tr>
-      <tr><td>09 Nov</td><td><span class="row"><span class="vm"></span>Lemon Rice</span></td><td class="num">15</td><td class="num">15</td><td class="num">5</td><td><b data-s="COMPLETED"></b></td><td class="right"><a class="btn btn-ghost btn-xs">View</a></td></tr>
-      <tr><td>06 Nov</td><td><span class="row"><span class="vm"></span>Chapati &amp; Dal</span></td><td class="num">12</td><td class="num">10</td><td class="num">4</td><td><b data-s="EXPIRED"></b></td><td class="right"><a class="btn btn-ghost btn-xs">View</a></td></tr>
-      <tr><td>02 Nov</td><td><span class="row"><span class="vm nv"></span>Egg Curry</span></td><td class="num">8</td><td class="num">8</td><td class="num">3</td><td><b data-s="COMPLETED"></b></td><td class="right"><a class="btn btn-ghost btn-xs">View</a></td></tr>
-      <tr><td>29 Oct</td><td><span class="row"><span class="vm"></span>Bread Loaves</span></td><td class="num">20</td><td class="num">0</td><td class="num">0</td><td><b data-s="CANCELLED"></b></td><td class="right"><a class="btn btn-ghost btn-xs">View</a></td></tr>
-    </tbody></table></div><div class="pager"><span>1–6 of 24</span><div class="pg"><a class="on">1</a><a>2</a><a>3</a><a>4</a></div></div></div></div>
-    <div data-panel="col"><div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Food</th><th>Provider</th><th class="num">Qty</th><th>Method</th><th>Status</th><th>Your rating</th></tr></thead><tbody>
-      <tr><td>Today</td><td>Veg Biryani</td><td>Annapoorna Restaurant</td><td class="num">3</td><td class="muted">—</td><td><b data-s="RESERVED"></b></td><td class="muted">—</td></tr>
-      <tr><td>08 Nov</td><td>Idli &amp; Sambar</td><td>Saravana Mess</td><td class="num">4</td><td><span class="tag">OTP</span></td><td><b data-s="COMPLETED"></b></td><td><a class="g3 sm" href="#reviews">Rate now</a></td></tr>
-      <tr><td>05 Nov</td><td>Fruit Basket</td><td>Green Grocers</td><td class="num">2 kg</td><td><span class="tag">QR</span></td><td><b data-s="COMPLETED"></b></td><td><span data-stars="5"></span></td></tr>
-      <tr><td>03 Nov</td><td>Chicken Curry</td><td>Hotel Grand Residency</td><td class="num">2</td><td class="muted">—</td><td><b data-s="CANCELLED_BY_PROVIDER"></b></td><td class="muted">—</td></tr>
-      <tr><td>30 Oct</td><td>Bread Loaves</td><td>Daily Bake Café</td><td class="num">3</td><td class="muted">—</td><td><b data-s="EXPIRED"></b></td><td class="muted">—</td></tr>
-    </tbody></table></div><div class="pager"><span>1–5 of 31</span><div class="pg"><a class="on">1</a><a>2</a><a>…</a><a>7</a></div></div></div></div>
-  </div>
-  <div class="dev-notes"><h4>API</h4><ul><li><code>GET /api/history/donations?from&amp;to&amp;status&amp;q&amp;page</code></li><li><code>GET /api/history/collections?…</code></li><li><code>GET /api/history/export?type=donations</code> streams a CSV</li></ul><h4>Notes</h4><ul><li>Use server-side pagination (spec §14). Index <code>reservations(receiver_id, created_at)</code> and <code>food_posts(provider_id, created_at)</code></li></ul></div>
 </section>
 
 <section data-screen="reviews" data-code="U23" data-group="User app" data-sub="Other" data-title="Reviews" data-shell="user" data-nav="reviews" data-route="/reviews">
@@ -2790,10 +2588,10 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   }
 
   /* ------------------------------ Shells ------------------------------ */
-  const LOGO = (href = "#landing") => `<a class="logo" href="${href}"><span class="logo-mark">${ic("leaf")}</span><span>Neighbor<b>Bite</b></span></a>`;
+  const LOGO = (href = "#login") => `<a class="logo" href="${href}"><span class="logo-mark">${ic("leaf")}</span><span>Neighbor<b>Bite</b></span></a>`;
   const USER_NAV = [
     ["", [["dashboard", "grid", "Dashboard"], ["available-food", "search", "Find food"], ["map-view", "map", "Map view"], ["post-food", "plus", "Post food"]]],
-    ["My activity", [["my-posts", "box", "My food posts"], ["my-reservations", "ticket", "My reservations"], ["verify", "scan", "Verify pickup"], ["history", "history", "Food history"], ["reviews", "star", "Reviews & reports"]]],
+    ["My activity", [["my-posts", "box", "My food posts"], ["my-reservations", "ticket", "My reservations"], ["verify", "scan", "Verify pickup"], ["reviews", "star", "Reviews & reports"]]],
     ["Account", [["notifications", "bell", "Notifications", "3"], ["assistant", "spark", "AI assistant"], ["profile", "user", "Profile"], ["settings", "sliders", "Settings"]]]
   ];
   const ADMIN_NAV = [
@@ -2807,7 +2605,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   const tab = (href, icn, label, on) => `<a href="#${href}" class="${on ? "on" : ""}">${ic(icn)}${label}</a>`;
 
   function shellUser(s) {
-    const n = s.nav, home = n === "dashboard" || n === "history", find = n === "available-food" || n === "map-view",
+    const n = s.nav, home = n === "dashboard", find = n === "available-food" || n === "map-view",
       res = n === "my-reservations" || n === "verify", me = n === "profile" || n === "settings";
     return `<div class="app"><div class="shell-side">
       <aside class="side">${LOGO("#dashboard")}${navHTML(USER_NAV, n)}
@@ -2849,19 +2647,6 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
         <nav class="tabbar">${tab("admin-dashboard", "grid", "Home", n === "admin-dashboard")}${tab("admin-users", "users", "Users", n === "admin-users")}${tab("admin-posts", "box", "Posts", n === "admin-posts" || n === "admin-reservations" || n === "admin-categories")}${tab("admin-reports", "flag", "Reports", n === "admin-reports")}${tab("admin-settings", "sliders", "More", ["admin-settings", "admin-audit", "admin-analytics", "admin-ai"].includes(n))}</nav>
       </div></div></div>`;
   }
-  function shellPublic(s) {
-    const links = [["landing", "Home"], ["how-it-works", "How it works"], ["about", "About"], ["available-food", "Browse food"]];
-    return `<div class="app"><header class="pub-top">${LOGO()}<nav class="pub-links">${links.map(([id, l]) => `<a href="#${id}" class="${s.id === id ? "on" : ""}">${l}</a>`).join("")}</nav>
-      <div class="row gap8"><a class="btn btn-ghost" href="#login">Log in</a><a class="btn btn-primary" href="#register">Get started</a><button class="icon-btn pub-burger" title="Menu">${ic("menu")}</button></div></header>
-      <main data-slot></main>
-      <footer class="pub-foot">
-        <div>${LOGO()}<p class="sm mt12" style="max-width:280px">A community platform for sharing surplus food safely with your neighbours.</p></div>
-        <div><h5>Product</h5><ul><li><a href="#how-it-works">How it works</a></li><li><a href="#available-food">Browse food</a></li><li><a href="#post-food">Post food</a></li><li><a href="#assistant">AI assistant</a></li></ul></div>
-        <div><h5>Company</h5><ul><li><a href="#about">About</a></li><li>Partners</li><li>Careers</li><li>Contact</li></ul></div>
-        <div><h5>Safety</h5><ul><li>Food safety guidelines</li><li><a href="#report-food">Report a problem</a></li><li>Terms</li><li>Privacy</li></ul></div>
-        <div class="legal"><span>© 2026 NeighborBite · wireframe</span><span>Always check food before eating it. AI suggestions are not proof that food is safe.</span></div>
-      </footer></div>`;
-  }
   function shellAuth() {
     return `<div class="app"><div class="shell-auth">
       <div class="auth-brand"><div>${LOGO()}</div>
@@ -2873,7 +2658,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
     </div></div>`;
   }
   const shellDoc = () => `<div class="app shell-doc"><div class="content" data-slot></div></div>`;
-  const SHELLS = { user: shellUser, admin: shellAdmin, public: shellPublic, auth: shellAuth, doc: shellDoc };
+  const SHELLS = { user: shellUser, admin: shellAdmin, auth: shellAuth, doc: shellDoc };
 
   /* ------------------------------ Router ------------------------------ */
   const wf = $("#wf"), frame = $("#frame"), host = $("#screens");
@@ -2898,7 +2683,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
 
   let cur = null;
   function go(id) {
-    const s = SCREENS.find(x => x.id === id) || SCREENS.find(x => x.id === "landing");
+    const s = SCREENS.find(x => x.id === id) || SCREENS.find(x => x.id === "login");
     if (cur) { $$(".overlay[data-dyn]", cur.el).forEach(o => o.classList.remove("show")); host.appendChild(cur.el); }
     frame.innerHTML = SHELLS[s.shell](s);
     $("[data-slot]", frame).appendChild(s.el);
@@ -3040,7 +2825,7 @@ code.tbl{font-size:11.5px;padding:3px 8px;border-radius:6px;background:var(--sur
   setNotes(store.get("notes") === "1");
   if (store.get("index") === "0" && !window.matchMedia("(max-width:900px)").matches) wf.classList.add("no-index");
   window.addEventListener("hashchange", () => go(location.hash.slice(1)));
-  go(location.hash.slice(1) || "landing");
+  go(location.hash.slice(1) || "login");
 })();
 </script>
 </body>

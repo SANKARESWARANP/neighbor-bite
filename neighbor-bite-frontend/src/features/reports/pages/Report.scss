@@ -1,0 +1,247 @@
+// Report a problem (/report). Frame, cards and crumbs come from Reservations.scss;
+// the photo picker's styles from PostFoodPage.scss.
+
+.rp-page .res-layout {
+  align-items: start;
+}
+
+.rp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rp-subject {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-2);
+
+  b {
+    font-weight: 600;
+  }
+}
+
+.rp-subject-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.rp-id {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.rp-quote {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.rp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+  }
+}
+
+.rp-field legend,
+.rp-legend {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rp-req {
+  color: var(--red);
+}
+
+.rp-reasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rp-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+
+  b {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  &:hover {
+    border-color: var(--border-2);
+  }
+
+  &.on {
+    border-color: var(--green-3);
+    background: var(--green-soft);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--green-3);
+    outline-offset: 2px;
+  }
+}
+
+.rp-error {
+  color: var(--red);
+  font-size: 12.5px;
+}
+
+.rp-muted {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.rp-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rp-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  b {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+}
+
+.rp-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--border);
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -24px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--border-2);
+      border-radius: 50%;
+      background: var(--surface);
+    }
+
+    &.done::before {
+      border-color: var(--green-3);
+      background: var(--green-3);
+    }
+  }
+
+  b {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.rp-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  text-align: center;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  p {
+    max-width: 460px;
+    color: var(--text-2);
+  }
+
+  .rp-actions {
+    justify-content: center;
+  }
+}
+
+.rp-done-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green-3);
+}
+
+@media (max-width: 640px) {
+  .rp-reasons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-reason {
+    transition: none;
+  }
+}

@@ -5,13 +5,27 @@ import foodRoutes from "./public/food/food.route";
 import reservationRoutes from "./public/reservations/reservation.route";
 import collectionRoutes from "./public/collections/collection.route";
 import { allergenRoutes, categoryRoutes } from "./public/catalog/catalog.route";
+import dashboardRoutes from "./public/dashboard/dashboard.route";
+import reviewRoutes from "./public/reviews/reviews.route";
+import reportRoutes from "./public/reports/reports.route";
+import adminUserRoutes from "./admin/users.route";
+import adminCategoryRoutes from "./admin/categories.route";
+import adminFoodRoutes from "./admin/foods.route";
+import adminReportRoutes from "./admin/reports.route";
 
 export const SetUpRoutes = (app: Application): void => {
     app.use("/api/auth", authRoutes)
     app.use("/api/me", meRoutes)
     app.use("/api/foods", foodRoutes)
+    app.use("/api/dashboard", dashboardRoutes)
     app.use("/api/reservations", reservationRoutes)
     app.use("/api/collections", collectionRoutes)
     app.use("/api/categories", categoryRoutes)
     app.use("/api/allergens", allergenRoutes)
+    app.use("/api/reviews", reviewRoutes)
+    app.use("/api/reports", reportRoutes)
+    app.use("/api/admin/users", adminUserRoutes)
+    app.use("/api/admin/categories", adminCategoryRoutes)
+    app.use("/api/admin/foods", adminFoodRoutes)
+    app.use("/api/admin/reports", adminReportRoutes)
 }

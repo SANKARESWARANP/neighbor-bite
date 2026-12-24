@@ -10,6 +10,7 @@ import {
   PASSWORD_HISTORY_COUNT,
 } from "../../../services/public/auth/auth.service";
 import { env } from "../../../config/env";
+import { suspensionSpan } from "../../../services/admin/users/suspension.service";
 import { checkPasswordPolicy } from "../../../services/public/auth/password_policy";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -146,7 +147,13 @@ export const login = async (req: Request, res: Response) => {
     }
 
     if (result.status === "SUSPENDED") {
-      return res.status(403).json({ message: "Your account has been suspended" });
+      return res.status(403).json({
+        message: result.until
+          ? `Your account is suspended ${suspensionSpan(result.until)}.`
+          : "Your account has been suspended.",
+        code: "ACCOUNT_SUSPENDED",
+        suspended_until: result.until,
+      });
     }
 
     res.cookie("refresh_token", result.refreshToken, {

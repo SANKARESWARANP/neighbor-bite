@@ -2,10 +2,8 @@ import type { Response } from "express";
 import type { AuthenticatedRequest } from "../../../middleware/auth_middleware";
 import { AppError } from "../../../middleware/error_handler";
 import {
-  CANCEL_REASONS,
   cancelReservation,
   reserveFood,
-  type CancelReason,
 } from "../../../services/public/reservations/reservation.service";
 import {
   getReservation,
@@ -45,14 +43,25 @@ export const createReservation = async (req: AuthenticatedRequest, res: Response
   return res.status(result.status).json(result.body);
 };
 
-// POST /api/reservations/:id/cancel  { reason?: CANT_MAKE_IT | FOUND_ELSEWHERE | BY_MISTAKE | OTHER }
+// POST /api/reservations/:id/cancel
+//   The person who reserved: { reason?: CANT_MAKE_IT | FOUND_ELSEWHERE | BY_MISTAKE | OTHER }
+//   The post's provider:     { reason: RECEIVER_LATE | FOOD_UNAVAILABLE | QUANTITY_TOO_LARGE | OTHER, message? }
+// Which reasons are allowed depends on who is asking, so the service checks them.
 export const cancelMyReservation = async (req: AuthenticatedRequest, res: Response) => {
   const reservationId = positiveId(req.params.id, "id");
   const reason = req.body?.reason ?? null;
-  if (reason !== null && !CANCEL_REASONS.includes(reason)) {
-    throw new AppError(400, `reason must be one of: ${CANCEL_REASONS.join(", ")}`);
+  if (reason !== null && typeof reason !== "string") {
+    throw new AppError(400, "reason must be text");
   }
-  const data = await cancelReservation(req.user!.id, reservationId, reason as CancelReason | null);
+  const rawMessage = req.body?.message ?? null;
+  if (rawMessage !== null && typeof rawMessage !== "string") {
+    throw new AppError(400, "message must be text");
+  }
+  const message = rawMessage?.trim() || null;
+  if (message && message.length > 500) {
+    throw new AppError(400, "message must be at most 500 characters");
+  }
+  const data = await cancelReservation(req.user!.id, reservationId, { reason, message });
   return res.status(200).json({ message: "Reservation cancelled", data });
 };
 

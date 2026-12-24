@@ -12,6 +12,8 @@ import {
   type UserStatus,
 } from "../../../models";
 import { sendMail } from "../../../config/mail.config";
+import { forgetAccount } from "../../../middleware/account_status";
+import { liftExpiredSuspensions, suspendedUntil } from "../../admin/users/suspension.service";
 import { env } from "../../../config/env";
 import {
   clearFailedLogins,
@@ -19,14 +21,9 @@ import {
   recordFailedLogin,
 } from "./login_attempts";
 
-export function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+// Kept here too for the files that import it from auth.service.
+export { escapeHtml } from "../../../utils/html";
+import { escapeHtml } from "../../../utils/html";
 
 function toSafeUser(user: User) {
   const { password_hash, ...safeUser } = user.get({ plain: true });
@@ -143,6 +140,11 @@ export async function loginUser(email: string, password: string, ip: string) {
 
   await clearFailedLogins(email, ip);
 
+  // A suspension whose time is up ends now, without waiting for the job.
+  if (user.status === "SUSPENDED" && (await liftExpiredSuspensions(user.user_id)) > 0) {
+    await user.reload();
+  }
+
   // Logging in to a deactivated account reactivates it (wireframe U26).
   const reactivated = user.status === "DEACTIVATED";
   if (reactivated) {
@@ -159,10 +161,11 @@ export async function loginUser(email: string, password: string, ip: string) {
         { transaction },
       );
     });
+    forgetAccount(user.user_id);
   }
 
   if (user.status !== "ACTIVE") {
-    return { status: "SUSPENDED" as const };
+    return { status: "SUSPENDED" as const, until: user.status === "SUSPENDED" ? await suspendedUntil(user.user_id) : null };
   }
 
   const tokens = await createTokens(user);

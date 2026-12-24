@@ -10,6 +10,8 @@ import type { ReservationDetails } from '../../reservations/types/reservation.ty
 import { reservationRef, shortDate } from '../../reservations/utils/reservationText';
 import './Collections.scss';
 
+// /my/verify/success?r=<reservation id> (U20). Loads the reservation again,
+// so the page still works after a refresh.
 export default function PickupVerifiedPage() {
   const [params] = useSearchParams();
   const raw = params.get('r') ?? '';

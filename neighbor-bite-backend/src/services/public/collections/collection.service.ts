@@ -2,7 +2,7 @@ import { Op } from "sequelize";
 import { AuditLog, FoodPost, Reservation, sequelize, User } from "../../../models";
 import type { ReservationStatus, VerifiedMethod } from "../../../models";
 import { AppError } from "../../../middleware/error_handler";
-import { expireOverdue } from "../reservations/my_reservations.service";
+import { expireOverdueReservations } from "../expiry/expiry.service";
 import { hashOtp, readQrToken, sha256 } from "../reservations/pickup_credentials";
 import { nextPostStatus } from "../reservations/reservation.service";
 
@@ -13,6 +13,7 @@ const DEAD_STATUSES: ReservationStatus[] = [
   "CANCELLED_BY_RECEIVER",
   "CANCELLED_BY_PROVIDER",
   "CANCELLED_BY_POST",
+  "CANCELLED_BY_ADMIN",
 ];
 
 // One answer for "no such code", "a code for someone else's post" and "an old
@@ -136,7 +137,7 @@ export async function verifyCollection(providerId: number, input: VerifyInput) {
     input.method === "OTP" ? await findByOtp(providerId, input.otp) : await findByQr(providerId, input.token);
 
   // A reservation past its deadline becomes EXPIRED here, so it's refused below.
-  await expireOverdue({ reservation_id: reservationId });
+  await expireOverdueReservations({ reservation_id: reservationId });
 
   const found = await Reservation.findByPk(reservationId, { attributes: ["food_post_id"] });
   if (!found) throw notRecognised(input.method);

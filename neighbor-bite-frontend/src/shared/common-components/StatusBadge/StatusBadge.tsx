@@ -15,6 +15,7 @@ export type ReservationStatus =
   | 'CANCELLED_BY_RECEIVER'
   | 'CANCELLED_BY_PROVIDER'
   | 'CANCELLED_BY_POST'
+  | 'CANCELLED_BY_ADMIN'
   | 'COMPLETED'
   | 'EXPIRED';
 
@@ -48,6 +49,18 @@ const STATUS_MAP: Record<string, StatusConfig> = {
   CANCELLED_BY_RECEIVER: { color: 'red', label: 'Cancelled by receiver' },
   CANCELLED_BY_PROVIDER: { color: 'red', label: 'Cancelled by provider' },
   CANCELLED_BY_POST: { color: 'red', label: 'Post cancelled' },
+  CANCELLED_BY_ADMIN: { color: 'red', label: 'Cancelled by NeighborBite' },
+
+  // User account statuses (admin)
+  ACTIVE_USER: { color: 'green', label: 'Active' },
+  SUSPENDED: { color: 'red', label: 'Suspended' },
+  DEACTIVATED: { color: 'grey', label: 'Deactivated' },
+
+  // Report statuses
+  OPEN: { color: 'amber', label: 'Open' },
+  UNDER_REVIEW: { color: 'blue', label: 'Under review' },
+  RESOLVED: { color: 'green', label: 'Resolved' },
+  DISMISSED: { color: 'grey', label: 'Dismissed' },
 };
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({

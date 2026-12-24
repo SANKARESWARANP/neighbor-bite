@@ -1,0 +1,299 @@
+// Reviews (/reviews). Page frame, tabs, cards and empty states come from Reservations.scss.
+
+.rv-page .res-layout {
+  align-items: start;
+}
+
+.rv-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rv-person-text {
+  flex: 1;
+  min-width: 0;
+
+  b {
+    display: block;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+}
+
+.rv-role {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+// ----- The form -----
+
+.rv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rv-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.rv-label {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rv-error {
+  flex-basis: 100%;
+  color: var(--red);
+  font-size: 12.5px;
+}
+
+.rv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  &.static {
+    margin-top: 6px;
+  }
+}
+
+.rv-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+
+  &.on {
+    border-color: transparent;
+    background: var(--green-soft);
+    color: var(--green-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--green-3);
+    outline-offset: 2px;
+  }
+
+  .static & {
+    padding: 2px 9px;
+    font-size: 11.5px;
+    cursor: default;
+  }
+}
+
+.rv-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rv-footnote {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rv-form-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.rv-report {
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--red);
+  }
+}
+
+// ----- Lists -----
+
+.rv-list {
+  padding: 0;
+}
+
+.rv-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.rv-item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--faint);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+.rv-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rv-post {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rv-comment {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rv-hidden {
+  margin-top: 8px;
+  color: var(--red);
+  font-size: 12.5px;
+}
+
+.rv-item-actions {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.rv-item .rv-form {
+  margin-top: 10px;
+}
+
+.rv-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+// ----- Summary -----
+
+.rv-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-score {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.rv-score-value {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rv-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 26px 1fr 22px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+
+.rv-bar-label,
+.rv-bar-count {
+  color: var(--muted);
+}
+
+.rv-bar-count {
+  text-align: right;
+}
+
+.rv-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.rv-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--amber);
+}
+
+.rv-roles {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}

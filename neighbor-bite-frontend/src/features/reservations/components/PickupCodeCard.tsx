@@ -10,9 +10,12 @@ import { shortDate } from '../utils/reservationText';
 
 interface PickupCodeCardProps {
   reservationId: number;
+  /** A code was made before, maybe on another device */
   hadCode: boolean;
 }
 
+// The code is hidden until tapped (like the wireframe), so it isn't on screen
+// before pickup.
 export function PickupCodeCard({ reservationId, hadCode }: PickupCodeCardProps) {
   const [code, setCode] = useState<PickupCode | null>(() => loadPickupCode(reservationId));
   const [revealed, setRevealed] = useState(false);

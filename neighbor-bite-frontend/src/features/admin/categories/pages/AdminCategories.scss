@@ -1,0 +1,187 @@
+// Admin food categories (/admin/categories). Shares the admin user page's
+// styles (split view, panel, labels); these are the extras.
+
+.ac-table {
+  tr.ac-off td:not(:nth-child(5)):not(:last-child) {
+    opacity: 0.5;
+  }
+
+  td {
+    vertical-align: middle;
+  }
+}
+
+.ac-order {
+  display: inline-flex;
+  flex-direction: column;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 18px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+}
+
+.ac-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: normal;
+
+  b {
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    max-width: 320px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ac-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--green-soft);
+  color: var(--green-3);
+}
+
+.ac-foot {
+  margin-top: 10px;
+}
+
+// ----- Editor -----
+
+.ac-panel {
+  position: sticky;
+  top: 16px;
+}
+
+.ac-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+
+  h2 {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.ac-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ac-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg-2);
+    color: var(--text-2);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--border-2);
+    }
+
+    &.on {
+      border-color: var(--green-line);
+      background: var(--green-soft);
+      color: var(--green-3);
+    }
+  }
+}
+
+.ac-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+.ac-hours {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  > :first-child {
+    width: 100px;
+    flex-shrink: 0;
+  }
+}
+
+.ac-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--amber);
+  font-size: 12px;
+}
+
+.ac-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 1100px) {
+  .ac-panel {
+    position: static;
+    order: -1;
+  }
+}

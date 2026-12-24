@@ -27,7 +27,6 @@ import {
   type UpdateFoodPostInput,
 } from "../../../services/public/food/food_edit.service";
 
-// The request is multipart/form-data, so every field arrives as text.
 
 function requiredText(value: unknown, field: string, max: number) {
   if (typeof value !== "string" || !value.trim()) {

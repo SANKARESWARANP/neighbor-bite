@@ -166,7 +166,10 @@ function DetailsView({ reservationId }: { reservationId: number }) {
       {reservation.status === 'COMPLETED' && viewer.is_receiver && (
         <Alert variant="ok" className="res-gap">
           <b>Pickup complete!</b> Enjoy your meal. Please check the food before eating it.{' '}
-          <span className="res-muted-inline">({outcomeText(reservation)})</span>
+          <span className="res-muted-inline">({outcomeText(reservation)})</span>{' '}
+          <Link to="/reviews" className="res-link">
+            Rate {provider.display_name}
+          </Link>
         </Alert>
       )}
       {!active && !(reservation.status === 'COMPLETED' && viewer.is_receiver) && (
@@ -298,6 +301,12 @@ function DetailsView({ reservationId }: { reservationId: number }) {
                 </small>
               </div>
             </div>
+            {reservation.status !== 'ACTIVE' && (
+              <Link to={`/report?reservation=${reservation.reservation_id}`} className="res-report-link">
+                <Icon name="flag" size="sm" />
+                {viewer.is_provider ? 'Report this receiver' : 'Report a problem with this food'}
+              </Link>
+            )}
           </section>
 
           {viewer.is_provider && active && (

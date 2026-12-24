@@ -17,7 +17,9 @@ const REASONS: { value: CancelReason; label: string }[] = [
 
 interface CancelReservationModalProps {
   reservationId: number;
+  /** e.g. "Veg biryani · 2 packets · Priya" */
   subtitle: string;
+  /** e.g. "2 packets" */
   amount: string;
   onClose: () => void;
   onCancelled: () => void;

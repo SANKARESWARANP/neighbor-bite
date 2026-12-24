@@ -8,6 +8,8 @@ import { Address } from "./public/addresses.js";
 import { UserPreference } from "./public/user_preferences.js";
 import { AuditLog } from "./public/audit_logs.js";
 import { PasswordHistory } from "./public/password_history.js";
+import { UserSuspension } from "./public/user_suspensions.js";
+import { HiddenProvider } from "./public/hidden_providers.js";
 
 import { FoodCategory } from "./food/food_categories.js";
 import { FoodPost } from "./food/food_posts.js";
@@ -76,6 +78,9 @@ link(User, Address, "user_id", "addresses", "user", "CASCADE");
 linkOne(User, UserPreference, "user_id", "preferences", "user", "CASCADE");
 link(User, AuditLog, "actor_user_id", "audit_logs", "actor", "SET NULL");
 link(User, PasswordHistory, "user_id", "password_history", "user", "CASCADE");
+link(User, UserSuspension, "user_id", "suspensions", "user", "CASCADE");
+link(User, UserSuspension, "suspended_by", "suspensions_made", "suspender", "SET NULL");
+link(User, UserSuspension, "lifted_by", "suspensions_lifted", "lifter", "SET NULL");
 
 // ── Food ──
 link(User, FoodPost, "owner_id", "food_posts", "owner", "CASCADE");
@@ -115,12 +120,17 @@ link(User, AiUsage, "user_id", "ai_usage", "user", "SET NULL");
 link(Reservation, Review, "reservation_id", "reviews", "reservation", "CASCADE");
 link(User, Review, "reviewer_id", "given_reviews", "reviewer", "CASCADE");
 link(User, Review, "reviewee_id", "received_reviews", "reviewee", "CASCADE");
+link(User, Review, "hidden_by", "hidden_reviews", "hider", "SET NULL");
+link(User, HiddenProvider, "user_id", "hidden_providers", "user", "CASCADE");
+link(User, HiddenProvider, "provider_id", "hidden_by_users", "provider", "CASCADE");
 
 // ── Reports ──
 link(User, Report, "reporter_id", "filed_reports", "reporter", "CASCADE");
 link(User, Report, "assigned_admin_id", "assigned_reports", "assigned_admin", "SET NULL");
 link(FoodPost, Report, "food_post_id", "reports", "food_post", "SET NULL");
 link(Reservation, Report, "reservation_id", "reports", "reservation", "SET NULL");
+link(User, Report, "reported_user_id", "reports_against", "reported_user", "SET NULL");
+link(Review, Report, "review_id", "reports", "review", "SET NULL");
 link(Report, ReportImage, "report_id", "images", "report", "CASCADE");
 link(Report, ReportEvent, "report_id", "events", "report", "CASCADE");
 link(User, ReportEvent, "actor_user_id", "report_events", "actor", "SET NULL");
@@ -129,9 +139,12 @@ link(User, ReportEvent, "actor_user_id", "report_events", "actor", "SET NULL");
 link(User, Setting, "updated_by", "updated_settings", "updater", "SET NULL");
 
 export type { UserRole, UserStatus } from "./public/users.js";
+export type { SuspensionReason } from "./public/user_suspensions.js";
 export type { VerificationPurpose } from "./public/verification_codes.js";
-export type { FoodPostStatus } from "./food/food_posts.js";
+export type { FoodPostStatus, PostModeration } from "./food/food_posts.js";
 export type { ReservationStatus, VerifiedMethod } from "./reservations/reservations.js";
+export type { ReviewRole } from "./reviews/reviews.js";
+export type { ReportPriority, ReportStatus, ReportTarget } from "./reports/reports.js";
 export type { AiMessageRole } from "./ai/ai_messages.js";
 export type { AiFeature } from "./ai/ai_usage.js";
 
@@ -144,6 +157,8 @@ export {
   UserPreference,
   AuditLog,
   PasswordHistory,
+  UserSuspension,
+  HiddenProvider,
   FoodCategory,
   FoodPost,
   FoodImage,

@@ -8,6 +8,7 @@ import { NotificationsCard } from '../components/NotificationsCard';
 import { SecurityCard } from '../components/SecurityCard';
 import { DangerZoneCard } from '../components/DangerZoneCard';
 import { SessionsCard } from '../components/SessionsCard';
+import { HiddenProvidersCard } from '../components/HiddenProvidersCard';
 import type { NotificationSettings, Session } from '../types/settings.types';
 import './SettingsPage.scss';
 
@@ -88,6 +89,7 @@ export default function SettingsPage() {
             onChange={(notifications) => setData((current) => current && { ...current, notifications })}
           />
           <SessionsCard sessions={data.sessions} onReload={reloadSessions} />
+          <HiddenProvidersCard />
           <DangerZoneCard />
         </div>
       )}

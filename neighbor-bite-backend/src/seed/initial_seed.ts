@@ -14,13 +14,13 @@ import { connectRedis, disconnectRedis } from "../config/redis/redis";
 import { clearCatalogCache } from "../services/public/catalog/catalog.service";
 
 const CATEGORIES = [
-  { name: "Cooked meals", max_shelf_life_hours: 6, description: "Eat within 2 hours of pickup or refrigerate immediately. Reheat thoroughly." },
-  { name: "Bakery", max_shelf_life_hours: 48, description: "Bread, buns, cakes and other baked goods." },
-  { name: "Fruits & vegetables", max_shelf_life_hours: 72, description: "Fresh, uncooked fruit and vegetables." },
-  { name: "Packaged food", max_shelf_life_hours: null, description: "Sealed, labelled products within the printed expiry date." },
-  { name: "Dairy", max_shelf_life_hours: 12, description: "Milk, curd, paneer and other dairy products. Keep refrigerated." },
-  { name: "Snacks & sweets", max_shelf_life_hours: 24, description: "Savoury snacks and sweets." },
-  { name: "Beverages", max_shelf_life_hours: 24, description: "Drinks, juices and other beverages." },
+  { name: "Cooked meals", icon: "flame", sort_order: 1, max_shelf_life_hours: 6, description: "Eat within 2 hours of pickup or refrigerate immediately. Reheat thoroughly." },
+  { name: "Bakery", icon: "bread", sort_order: 2, max_shelf_life_hours: 48, description: "Bread, buns, cakes and other baked goods." },
+  { name: "Fruits & vegetables", icon: "leaf", sort_order: 3, max_shelf_life_hours: 72, description: "Fresh, uncooked fruit and vegetables." },
+  { name: "Packaged food", icon: "box", sort_order: 4, max_shelf_life_hours: null, description: "Sealed, labelled products within the printed expiry date." },
+  { name: "Dairy", icon: "snow", sort_order: 5, max_shelf_life_hours: 12, description: "Milk, curd, paneer and other dairy products. Keep refrigerated." },
+  { name: "Snacks & sweets", icon: "star", sort_order: 6, max_shelf_life_hours: 24, description: "Savoury snacks and sweets." },
+  { name: "Beverages", icon: "cup", sort_order: 7, max_shelf_life_hours: 24, description: "Drinks, juices and other beverages." },
 ];
 
 const ALLERGENS = ["Milk", "Tree nuts", "Peanuts", "Eggs", "Gluten", "Soy", "Fish", "Shellfish", "Sesame"];

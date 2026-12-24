@@ -1,0 +1,43 @@
+// Admin console frame: the user layout's styles plus an "Admin" tag.
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 8px 16px 0;
+}
+
+.admin-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+// The log-out button in the phone tab bar looks like the tab links.
+.admin-shell .user-tabbar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+// Icons only on tablets: hide the tag next to the logo.
+@media (max-width: 1000px) {
+  .admin-brand .admin-tag {
+    display: none;
+  }
+}

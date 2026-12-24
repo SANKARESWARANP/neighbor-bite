@@ -1,0 +1,80 @@
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  line-height: 1;
+  color: var(--border-2, #3a4048);
+
+  .on {
+    color: var(--amber);
+  }
+
+  // Half a star: the left half coloured.
+  .half {
+    background: linear-gradient(90deg, var(--amber) 50%, var(--border-2, #3a4048) 50%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+}
+
+.stars-sm {
+  font-size: 13px;
+}
+
+.stars-md {
+  font-size: 18px;
+}
+
+.star-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.star-input-row {
+  display: inline-flex;
+  gap: 2px;
+  border-radius: 8px;
+
+  label {
+    padding: 0 2px;
+    color: var(--border-2, #3a4048);
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.1s ease, transform 0.1s ease;
+
+    &.on {
+      color: var(--amber);
+    }
+
+    &:hover {
+      transform: scale(1.08);
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--green-3);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  &.error label:not(.on) {
+    color: var(--red-soft);
+  }
+}
+
+.star-input-word {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-input-row label {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

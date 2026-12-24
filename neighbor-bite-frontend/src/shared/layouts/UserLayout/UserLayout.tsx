@@ -9,16 +9,43 @@ interface NavItem {
   to: string;
   icon: IconName;
   label: string;
+  // Highlight only on this exact path, not on pages below it.
+  end?: boolean;
 }
 
-const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
+// Grouped by what people come to do. Titles hide on tablets (icons only);
+// a thin line still separates the groups there.
+const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
+    title: 'Dashboard',
     items: [
-      { to: '/feed', icon: 'search', label: 'Find food' },
+      { to: '/app', icon: 'home', label: 'Overview', end: true },
+      { to: '/app/summary/donations', icon: 'chart', label: 'Donation summary' },
+      { to: '/app/summary/collections', icon: 'bag', label: 'Collection summary' },
+    ],
+  },
+  {
+    title: 'Find food',
+    items: [
+      { to: '/feed', icon: 'search', label: 'Browse food', end: true },
+      { to: '/feed/map', icon: 'map', label: 'Map view' },
+    ],
+  },
+  {
+    title: 'Share food',
+    items: [
       { to: '/post-food', icon: 'plus', label: 'Post food' },
-      { to: '/my/reservations', icon: 'ticket', label: 'My reservations' },
+      { to: '/my/posts', icon: 'box', label: 'My food posts' },
       { to: '/my/verify', icon: 'scan', label: 'Verify pickup' },
     ],
+  },
+  {
+    title: 'Pickups',
+    items: [{ to: '/my/reservations', icon: 'ticket', label: 'My reservations' }],
+  },
+  {
+    title: 'Community',
+    items: [{ to: '/reviews', icon: 'star', label: 'Reviews' }],
   },
   {
     title: 'Account',
@@ -31,6 +58,9 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
 
 // - tablet (up to 1000px): the sidebar shows icons only
 // - mobile (up to 640px): no sidebar; tabs at the bottom instead
+/** "Find food" → "find-food", for element ids. */
+const slug = (text: string) => text.toLowerCase().replace(/\s+/g, '-');
+
 export default function UserLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -45,14 +75,14 @@ export default function UserLayout() {
     <div className="user-shell">
       {/* ----- Sidebar ----- */}
       <aside className="user-side">
-        <Logo to="/feed" />
+        <Logo to="/app" />
 
         <nav className="user-nav" aria-label="Main">
-          {NAV_GROUPS.map((group, index) => (
-            <div key={group.title ?? index}>
-              {group.title && <h6>{group.title}</h6>}
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="user-nav-group" role="group" aria-labelledby={`nav-${slug(group.title)}`}>
+              <h6 id={`nav-${slug(group.title)}`}>{group.title}</h6>
               {group.items.map((item) => (
-                <NavLink key={item.to} to={item.to} className="user-nav-link" title={item.label}>
+                <NavLink key={item.to} to={item.to} end={item.end} className="user-nav-link" title={item.label}>
                   <Icon name={item.icon} />
                   <span className="user-nav-label">{item.label}</span>
                 </NavLink>
@@ -77,7 +107,7 @@ export default function UserLayout() {
         {/* ----- Top bar ----- */}
         <header className="user-top">
           <span className="user-top-logo">
-            <Logo to="/feed" />
+            <Logo to="/app" />
           </span>
           <span className="user-top-space" />
           <Link to="/post-food" className="user-top-post">

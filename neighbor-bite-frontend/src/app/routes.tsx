@@ -1,4 +1,4 @@
-import { Link, Routes, Route, useNavigate } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { useAuth } from "../features/auth/context/AuthContext";
 import AuthLayout from "../shared/layouts/AuthLayout/AuthLayout";
 import LoginPage from "../features/auth/pages/LoginPage";
@@ -16,35 +16,31 @@ import SettingsPage from "../features/settings/pages/SettingsPage";
 import PostFoodPage from "../features/food/pages/PostFoodPage";
 import FindFoodPage from "../features/food/pages/FindFoodPage";
 import FoodDetailsPage from "../features/food/pages/FoodDetailsPage";
+import MyFoodPostsPage from "../features/food/pages/MyFoodPostsPage";
+import FoodPostDetailsPage from "../features/food/pages/FoodPostDetailsPage";
+import DashboardPage from "../features/dashboard/pages/DashboardPage";
+import DonationSummaryPage from "../features/summary/pages/DonationSummaryPage";
+import CollectionSummaryPage from "../features/summary/pages/CollectionSummaryPage";
+import { homePathFor } from "../features/auth/utils/auth.utils";
+import AdminLayout from "../shared/layouts/AdminLayout/AdminLayout";
+import AdminHomePage from "../features/admin/pages/AdminHomePage";
+import AdminUsersPage from "../features/admin/users/pages/AdminUsersPage";
+import AdminCategoriesPage from "../features/admin/categories/pages/AdminCategoriesPage";
+import AdminFoodsPage from "../features/admin/foods/pages/AdminFoodsPage";
+import AdminReportsPage from "../features/admin/reports/pages/AdminReportsPage";
+import ReviewsPage from "../features/reviews/pages/ReviewsPage";
+import ReportPage from "../features/reports/pages/ReportPage";
 
-function Placeholder({ title }: { title: string }) {
-  const { user, loading, logout } = useAuth();
-  const navigate = useNavigate();
-
-  async function handleLogout() {
-    await logout();
-    navigate("/login", { replace: true });
-  }
-
-  return (
-    <div style={{ padding: "2rem" }}>
-      <h1>{title}</h1>
-      {loading && <p>Checking your session…</p>}
-      {!loading && user && (
-        <p>
-          Logged in as <b>{user.display_name}</b> ({user.email}){" "}
-          <button type="button" onClick={handleLogout}>Log out</button>
-        </p>
-      )}
-      {!loading && !user && <p>Not logged in. <Link to="/login">Log in</Link></p>}
-    </div>
-  );
+function HomeRedirect() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  return <Navigate to={user ? homePathFor(user) : "/login"} replace />;
 }
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Placeholder title="Home" />} />
+      <Route path="/" element={<HomeRedirect />} />
 
       {/* Auth pages share the split-screen layout */}
       <Route element={<AuthLayout />}>
@@ -57,21 +53,36 @@ export default function AppRoutes() {
       {/* Logged-in users only, inside the sidebar layout (placeholders until the pages are built) */}
       <Route element={<ProtectedRoute />}>
         <Route element={<UserLayout />}>
+          <Route path="/app" element={<DashboardPage />} />
+          <Route path="/app/summary/donations" element={<DonationSummaryPage />} />
+          <Route path="/app/summary/collections" element={<CollectionSummaryPage />} />
           <Route path="/feed" element={<FindFoodPage />} />
+          <Route path="/feed/map" element={<FindFoodPage />} />
           <Route path="/food/:id" element={<FoodDetailsPage />} />
           <Route path="/post-food" element={<PostFoodPage />} />
+          <Route path="/my/posts" element={<MyFoodPostsPage />} />
+          <Route path="/my/posts/:id" element={<FoodPostDetailsPage />} />
+          <Route path="/my/posts/:id/edit" element={<PostFoodPage />} />
           <Route path="/my/reservations" element={<MyReservationsPage />} />
           <Route path="/my/reservations/:id" element={<ReservationDetailsPage />} />
           <Route path="/my/verify" element={<VerifyPickupPage />} />
           <Route path="/my/verify/success" element={<PickupVerifiedPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/reviews" element={<ReviewsPage />} />
+          <Route path="/report" element={<ReportPage />} />
         </Route>
       </Route>
 
       {/* Admins only */}
       <Route element={<ProtectedRoute role="ADMIN" />}>
-        <Route path="/admin" element={<Placeholder title="Admin Console" />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<AdminHomePage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+          <Route path="/admin/food-posts" element={<AdminFoodsPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<h1>Page not found</h1>} />

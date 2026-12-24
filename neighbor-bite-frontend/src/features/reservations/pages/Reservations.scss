@@ -692,3 +692,17 @@
   color: var(--muted);
   font-size: 12.5px;
 }
+
+// "Report a problem", under the provider on a reservation.
+.res-report-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  &:hover {
+    color: var(--red);
+  }
+}

@@ -90,10 +90,15 @@ export default function MyReservationsPage() {
           <h1>My reservations</h1>
           <p>Food you've reserved. Show your pickup code to the provider when you collect it.</p>
         </div>
-        <Link to="/feed" className="btn btn-outline btn-sm">
-          <Icon name="search" size="sm" />
-          Find more food
-        </Link>
+        <div className="res-actions">
+          <Link to="/app/summary/collections" className="btn btn-ghost btn-sm">
+            Collection summary
+          </Link>
+          <Link to="/feed" className="btn btn-outline btn-sm">
+            <Icon name="search" size="sm" />
+            Find more food
+          </Link>
+        </div>
       </div>
 
       <div className="res-tabs" role="tablist">

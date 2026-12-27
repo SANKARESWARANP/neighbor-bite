@@ -12,6 +12,7 @@ import adminUserRoutes from "./admin/users.route";
 import adminCategoryRoutes from "./admin/categories.route";
 import adminFoodRoutes from "./admin/foods.route";
 import adminReportRoutes from "./admin/reports.route";
+import adminOverviewRoutes from "./admin/overview.route";
 
 export const SetUpRoutes = (app: Application): void => {
     app.use("/api/auth", authRoutes)
@@ -28,4 +29,5 @@ export const SetUpRoutes = (app: Application): void => {
     app.use("/api/admin/categories", adminCategoryRoutes)
     app.use("/api/admin/foods", adminFoodRoutes)
     app.use("/api/admin/reports", adminReportRoutes)
+    app.use("/api/admin/overview", adminOverviewRoutes)
 }

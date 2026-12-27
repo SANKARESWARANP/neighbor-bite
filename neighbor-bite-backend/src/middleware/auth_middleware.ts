@@ -7,7 +7,6 @@ export interface AuthenticatedRequest extends Request {
     user?: {
         id: number;
         role: "USER" | "ADMIN";
-        /** This login's refresh token row; missing in tokens issued before it was added. */
         sessionId?: number;
     };
 }
@@ -58,7 +57,6 @@ export async function AuthRequest(
             code: account?.status === "SUSPENDED" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_INACTIVE",
         });
     }
-    // The role in the token may be out of date.
     req.user.role = account.role;
 
     next();

@@ -9,11 +9,10 @@ import type { MapBounds, MapItem, MapResult } from '../types/food.types';
 import { STATUS_LABELS, type SavedView } from '../utils/mapView';
 import './FoodMap.scss';
 
-// CARTO's dark basemap (OpenStreetMap data). No key needed at this volume; to
-// move to a paid provider later, change these two values.
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+// OpenStreetMap standard tiles (no API key required), darkened via CSS in FoodMap.scss.
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 // Pins are only accurate to about 1 km, so don't zoom in to street level,
 // where a pin would look like an exact address.
@@ -176,7 +175,7 @@ export function FoodMap({
       ]}
       maxBoundsViscosity={1}
     >
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} subdomains="abcd" maxZoom={20} />
+      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
       <MapController fit={fit} onBounds={onBounds} />
       <SelectionFocus selectedId={selectedId} markers={markers} cluster={cluster} />
 

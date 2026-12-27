@@ -219,6 +219,11 @@ $pin-ink: #0b0f0c;
   background: #0e0e0e;
   font-family: var(--font);
 
+  // Darken OpenStreetMap's light tiles without affecting pins, circles, or controls.
+  .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  }
+
   .leaflet-control-zoom a {
     border-color: var(--border) !important;
     background: var(--surface);

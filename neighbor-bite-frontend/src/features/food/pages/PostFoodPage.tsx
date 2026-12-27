@@ -15,6 +15,7 @@ import { getApiError } from '../../../shared/utils/api/errors';
 import { getAddresses } from '../../profile/api/profile.api';
 import type { Address } from '../../profile/types/profile.types';
 import { createFoodPost, getAllergens, getCategories, getManagedFoodPost, updateFoodPost } from '../api/food.api';
+import { suggestFoodWithAi } from '../../assistant/api/ai.api';
 import { PhotoPicker, type Photo } from '../components/PhotoPicker';
 import type { Allergen, CreatedFoodPost, FoodCategory, FoodPostChanges, ManagedFoodPost } from '../types/food.types';
 import { releasePhoto } from '../utils/photos';
@@ -53,6 +54,18 @@ type Errors = Partial<Record<Field, string>>;
 function toLocalInput(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+async function fileToSmallJpegBase64(file: File): Promise<{ base64: string; mime: string }> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+  return { base64: dataUrl.split(',')[1] ?? '', mime: 'image/jpeg' };
 }
 
 function emptyForm(addresses: Address[]): FormState {
@@ -256,6 +269,8 @@ function PostFoodForm({ editId }: { editId: number | null }) {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedFoodPost | null>(null);
   // The clock for deadline checks, refreshed every 30 s so they stay current.
   const [now, setNow] = useState(() => Date.now());
@@ -440,6 +455,35 @@ function PostFoodForm({ editId }: { editId: number | null }) {
     );
   }
 
+  async function handleAiAutofill() {
+    if (aiBusy) return;
+    setAiBusy(true);
+    setAiError(null);
+    try {
+      const firstFile = form.photos.find((p) => p.file)?.file;
+      const img = firstFile ? await fileToSmallJpegBase64(firstFile) : null;
+      const suggestion = await suggestFoodWithAi({
+        ...(form.title.trim() ? { title: form.title.trim() } : {}),
+        ...(img ? { image_base64: img.base64, mime_type: img.mime } : {}),
+      });
+
+      setForm((prev) => ({
+        ...prev,
+        title: prev.title.trim() ? prev.title : suggestion.title,
+        description: suggestion.description || prev.description,
+        ingredients: suggestion.ingredients || prev.ingredients,
+        isVeg: prev.isVeg !== null ? prev.isVeg : suggestion.is_vegetarian,
+        categoryId: !locked && !prev.categoryId && suggestion.category_id ? String(suggestion.category_id) : prev.categoryId,
+        allergenIds: suggestion.allergen_ids.length > 0 ? suggestion.allergen_ids : prev.allergenIds,
+        noAllergens: suggestion.allergen_ids.length > 0 ? false : prev.noAllergens,
+      }));
+    } catch (err) {
+      setAiError(getApiError(err, 'Could not auto-fill food details.').message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
   // ----- The form -----
 
   const usableAddresses = catalog.addresses.filter(hasLocation);
@@ -504,7 +548,26 @@ function PostFoodForm({ editId }: { editId: number | null }) {
           </Card>
 
           {/* 2 · Food details */}
-          <Card title={<h2 className="post-card-title">2 · Food details</h2>}>
+          <Card
+            title={<h2 className="post-card-title">2 · Food details</h2>}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={<Icon name="sparkles" size="sm" />}
+                disabled={aiBusy || (!form.photos.some((p) => p.file) && !form.title.trim())}
+                onClick={handleAiAutofill}
+              >
+                {aiBusy ? 'Analyzing…' : 'Auto-fill with AI'}
+              </Button>
+            }
+          >
+            {aiError && (
+              <Alert variant="danger" className="res-gap-bot">
+                {aiError}
+              </Alert>
+            )}
             <div className="post-fields">
               <div className="post-grid-2">
                 <Input

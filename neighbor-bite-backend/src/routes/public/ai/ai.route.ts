@@ -4,6 +4,7 @@ import {
   getConversationById,
   getConversations,
   postChatMessage,
+  postFoodHelper,
   removeConversation,
 } from "../../../controllers/public/ai/ai.controller";
 import { AuthRequest } from "../../../middleware/auth_middleware";
@@ -17,5 +18,6 @@ aiRoutes.get("/conversations", getConversations);
 aiRoutes.get("/conversations/:id", getConversationById);
 aiRoutes.delete("/conversations/:id", removeConversation);
 aiRoutes.post("/chat", postChatMessage);
+aiRoutes.post("/food-helper", postFoodHelper);
 
 export default aiRoutes;

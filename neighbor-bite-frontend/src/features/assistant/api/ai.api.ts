@@ -63,3 +63,21 @@ export async function sendAiChat(body: { conversation_id?: number; message: stri
   const { data } = await api.post<ChatResponse>('/api/ai/chat', body);
   return data;
 }
+
+export interface FoodHelperSuggestion {
+  title: string;
+  description: string;
+  ingredients: string;
+  is_vegetarian: boolean;
+  category_id: number | null;
+  allergen_ids: number[];
+}
+
+export async function suggestFoodWithAi(body: {
+  title?: string;
+  image_base64?: string;
+  mime_type?: string;
+}): Promise<FoodHelperSuggestion> {
+  const { data } = await api.post<FoodHelperSuggestion>('/api/ai/food-helper', body);
+  return data;
+}

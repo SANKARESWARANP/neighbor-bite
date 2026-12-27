@@ -7,6 +7,7 @@ import {
   listConversations,
   sendChatMessage,
 } from "../../../services/public/ai/assistant.service";
+import { suggestFoodDetails } from "../../../services/public/ai/food_helper.service";
 import { getUserAiQuota } from "../../../services/public/ai/gemini.service";
 
 function parseId(raw: unknown) {
@@ -53,5 +54,21 @@ export async function postChatMessage(req: AuthenticatedRequest, res: Response) 
   }
 
   const result = await sendChatMessage(req.user!.id, { conversationId, message });
+  return res.json(result);
+}
+
+export async function postFoodHelper(req: AuthenticatedRequest, res: Response) {
+  const { title, image_base64, mime_type } = (req.body ?? {}) as {
+    title?: unknown;
+    image_base64?: unknown;
+    mime_type?: unknown;
+  };
+
+  const result = await suggestFoodDetails(req.user!.id, {
+    title: typeof title === "string" ? title : undefined,
+    imageBase64: typeof image_base64 === "string" ? image_base64 : undefined,
+    mimeType: typeof mime_type === "string" ? mime_type : undefined,
+  });
+
   return res.json(result);
 }

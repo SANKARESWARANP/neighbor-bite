@@ -8,6 +8,7 @@ import { allergenRoutes, categoryRoutes } from "./public/catalog/catalog.route";
 import dashboardRoutes from "./public/dashboard/dashboard.route";
 import reviewRoutes from "./public/reviews/reviews.route";
 import reportRoutes from "./public/reports/reports.route";
+import notificationRoutes from "./public/notifications/notifications.route";
 import adminUserRoutes from "./admin/users.route";
 import adminCategoryRoutes from "./admin/categories.route";
 import adminFoodRoutes from "./admin/foods.route";
@@ -25,6 +26,7 @@ export const SetUpRoutes = (app: Application): void => {
     app.use("/api/allergens", allergenRoutes)
     app.use("/api/reviews", reviewRoutes)
     app.use("/api/reports", reportRoutes)
+    app.use("/api/notifications", notificationRoutes)
     app.use("/api/admin/users", adminUserRoutes)
     app.use("/api/admin/categories", adminCategoryRoutes)
     app.use("/api/admin/foods", adminFoodRoutes)

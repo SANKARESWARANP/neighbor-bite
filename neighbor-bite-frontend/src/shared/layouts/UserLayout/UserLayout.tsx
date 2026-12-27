@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/context/AuthContext';
 import { Avatar } from '../../common-components/Avatar/Avatar';
 import { Logo } from '../../common-components/Logo/Logo';
+import { NotificationBell } from '../../../features/notifications/components/NotificationBell';
 import { Icon, type IconName } from '../../icons/Icon';
 import './UserLayout.scss';
 
@@ -114,6 +115,7 @@ export default function UserLayout() {
             <Icon name="plus" />
             Post food
           </Link>
+          <NotificationBell />
           <Link to="/profile" title="Profile" className="user-top-avatar">
             <Avatar name={name} src={user?.avatar_url} />
           </Link>

@@ -46,7 +46,10 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'Community',
-    items: [{ to: '/reviews', icon: 'star', label: 'Reviews' }],
+    items: [
+      { to: '/reviews', icon: 'star', label: 'Reviews' },
+      { to: '/assistant', icon: 'sparkles', label: 'AI Assistant' },
+    ],
   },
   {
     title: 'Account',

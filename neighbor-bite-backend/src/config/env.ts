@@ -65,6 +65,11 @@ export const env = {
     user: required("EMAIL_USER"),
     pass: required("EMAIL_PASS"),
   },
+  ai: {
+    geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
+    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+    dailyLimit: number("AI_DAILY_LIMIT", 30),
+  },
 };
 
 if (problems.length > 0) {

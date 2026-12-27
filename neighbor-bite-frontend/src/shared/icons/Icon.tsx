@@ -203,6 +203,12 @@ const ICONS = {
       <path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM18 14h2.5M14 18v2.5" />
     </>
   ),
+  sparkles: (
+    <>
+      <path d="m12 3 1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z" />
+      <path d="m19 15 .8 2 .2.2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

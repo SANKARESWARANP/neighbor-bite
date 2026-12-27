@@ -30,6 +30,7 @@ import AdminFoodsPage from "../features/admin/foods/pages/AdminFoodsPage";
 import AdminReportsPage from "../features/admin/reports/pages/AdminReportsPage";
 import ReviewsPage from "../features/reviews/pages/ReviewsPage";
 import ReportPage from "../features/reports/pages/ReportPage";
+import AssistantPage from "../features/assistant/pages/AssistantPage";
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -71,6 +72,7 @@ export default function AppRoutes() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/report" element={<ReportPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
         </Route>
       </Route>
 

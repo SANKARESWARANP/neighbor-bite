@@ -9,6 +9,7 @@ import {
 } from "../../../services/public/ai/assistant.service";
 import { suggestFoodDetails } from "../../../services/public/ai/food_helper.service";
 import { getUserAiQuota } from "../../../services/public/ai/gemini.service";
+import { getFoodRecommendations } from "../../../services/public/ai/recommendations.service";
 
 function parseId(raw: unknown) {
   const id = Number(raw);
@@ -70,5 +71,11 @@ export async function postFoodHelper(req: AuthenticatedRequest, res: Response) {
     mimeType: typeof mime_type === "string" ? mime_type : undefined,
   });
 
+  return res.json(result);
+}
+
+export async function getRecommendations(req: AuthenticatedRequest, res: Response) {
+  const vegOnly = req.query.veg_only === "true";
+  const result = await getFoodRecommendations(req.user!.id, { vegOnly });
   return res.json(result);
 }

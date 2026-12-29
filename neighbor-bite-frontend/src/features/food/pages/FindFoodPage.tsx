@@ -7,6 +7,7 @@ import { VegMark } from '../../../shared/common-components/VegMark/VegMark';
 import { Icon } from '../../../shared/icons/Icon';
 import { getApiError } from '../../../shared/utils/api/errors';
 import { getAllergens, getCategories, listFoods } from '../api/food.api';
+import { getAiRecommendations, type RecommendationsResponse } from '../../assistant/api/ai.api';
 import { FiltersDrawer } from '../components/FiltersDrawer';
 import { FoodCard } from '../components/FoodCard';
 import { FoodMapView } from '../components/FoodMapView';
@@ -58,6 +59,9 @@ export default function FindFoodPage() {
   const [feed, setFeed] = useState<FeedState | null>(null);
   const [reloads, setReloads] = useState(0);
   const [categories, setCategories] = useState<FoodCategory[]>([]);
+  const [aiPicks, setAiPicks] = useState<RecommendationsResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [allergens, setAllergens] = useState<Allergen[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -273,8 +277,61 @@ export default function FindFoodPage() {
             <Icon name="plus" size="sm" />
             Post food
           </Link>
+          <Button
+            type="button"
+            variant="soft"
+            size="sm"
+            icon={<Icon name="sparkles" size="sm" />}
+            disabled={aiLoading}
+            onClick={async () => {
+              setAiLoading(true);
+              setAiError(null);
+              try {
+                setAiPicks(await getAiRecommendations(params.veg === 'veg'));
+              } catch (err) {
+                setAiError(getApiError(err, 'Could not load AI recommendations.').message);
+              } finally {
+                setAiLoading(false);
+              }
+            }}
+          >
+            {aiLoading ? 'Picking…' : 'AI Picks'}
+          </Button>
         </div>
       </div>
+
+      {aiError && (
+        <Alert variant="danger" className="feed-alert">
+          {aiError}
+        </Alert>
+      )}
+
+      {aiPicks && (
+        <div className="feed-ai-picks">
+          <div className="feed-ai-head">
+            <span>
+              <Icon name="sparkles" size="sm" /> <b>AI Picks:</b> {aiPicks.summary}
+            </span>
+            <button type="button" className="feed-link" onClick={() => setAiPicks(null)}>
+              Dismiss
+            </button>
+          </div>
+          {aiPicks.picks.length > 0 && (
+            <div className="feed-ai-list">
+              {aiPicks.picks.map((pick) => (
+                <Link key={pick.food_post_id} to={`/food/${pick.food_post_id}`} className="feed-ai-item">
+                  <b>
+                    <VegMark isVeg={pick.is_vegetarian} /> {pick.title}
+                  </b>
+                  <small>
+                    {pick.available_quantity} {pick.quantity_unit} · {pick.reason}
+                  </small>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Where distances are measured from */}
       {origin ? (

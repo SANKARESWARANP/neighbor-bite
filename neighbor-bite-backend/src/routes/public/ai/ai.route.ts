@@ -3,6 +3,7 @@ import {
   getAiQuota,
   getConversationById,
   getConversations,
+  getRecommendations,
   postChatMessage,
   postFoodHelper,
   removeConversation,
@@ -19,5 +20,6 @@ aiRoutes.get("/conversations/:id", getConversationById);
 aiRoutes.delete("/conversations/:id", removeConversation);
 aiRoutes.post("/chat", postChatMessage);
 aiRoutes.post("/food-helper", postFoodHelper);
+aiRoutes.get("/recommendations", getRecommendations);
 
 export default aiRoutes;

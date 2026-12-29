@@ -81,3 +81,24 @@ export async function suggestFoodWithAi(body: {
   const { data } = await api.post<FoodHelperSuggestion>('/api/ai/food-helper', body);
   return data;
 }
+
+export interface RecommendedPick {
+  food_post_id: number;
+  title: string;
+  is_vegetarian: boolean;
+  available_quantity: number;
+  quantity_unit: string;
+  available_until: string;
+  reason: string;
+}
+
+export interface RecommendationsResponse {
+  summary: string;
+  picks: RecommendedPick[];
+}
+
+export async function getAiRecommendations(vegOnly?: boolean): Promise<RecommendationsResponse> {
+  const query = vegOnly ? '?veg_only=true' : '';
+  const { data } = await api.get<RecommendationsResponse>(`/api/ai/recommendations${query}`);
+  return data;
+}

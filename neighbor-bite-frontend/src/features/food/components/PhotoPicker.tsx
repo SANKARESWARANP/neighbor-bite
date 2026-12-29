@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { releasePhoto } from '../utils/photos';
 
-// Same limits as the server (middleware/upload.ts).
-export const MAX_PHOTOS = 5;
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+// Same types as the server (middleware/upload.ts).
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export interface Photo {
@@ -21,14 +20,15 @@ interface PhotoPickerProps {
   photos: Photo[];
   onChange: (photos: Photo[]) => void;
   error?: string;
-  /** Most photos allowed (default 5, like food posts) */
-  max?: number;
+  /** Most photos allowed */
+  max: number;
   /** The first photo is the cover (food posts). Off for report evidence. */
   cover?: boolean;
 }
 
-// Up to 5 photos; the first one is the cover. Click a photo to make it the cover.
-export function PhotoPicker({ photos, onChange, error, max = MAX_PHOTOS, cover = true }: PhotoPickerProps) {
+// The first photo is the cover. Click a photo to make it the cover.
+export function PhotoPicker({ photos, onChange, error, max, cover = true }: PhotoPickerProps) {
+  const maxMb = useConfig().config.max_image_mb;
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -50,7 +50,7 @@ export function PhotoPicker({ photos, onChange, error, max = MAX_PHOTOS, cover =
 
     for (const file of files) {
       if (!PHOTO_TYPES.includes(file.type)) skipped.push(`${file.name} isn't a JPG, PNG or WebP image`);
-      else if (file.size > MAX_PHOTO_BYTES) skipped.push(`${file.name} is larger than 5 MB`);
+      else if (file.size > maxMb * 1024 * 1024) skipped.push(`${file.name} is larger than ${maxMb} MB`);
       else if (added.length >= room) skipped.push(`only ${max} photos are allowed`);
       else added.push({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) });
     }

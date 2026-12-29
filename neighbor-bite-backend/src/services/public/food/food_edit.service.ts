@@ -7,7 +7,6 @@ import {
   FoodImage,
   FoodPost,
   FoodPostAllergen,
-  Notification,
   Reservation,
   sequelize,
 } from "../../../models";
@@ -17,10 +16,11 @@ import { deleteFoodImages, saveFoodImages } from "../../../middleware/upload";
 import { nextPostStatus } from "../reservations/reservation.service";
 import { approximate, checkTiming } from "./food.service";
 import { expireOverduePosts } from "../expiry/expiry.service";
+import { notify } from "../notifications/notify.service";
+import { setting } from "../settings/settings.service";
 import { editRules } from "./my_food_posts.service";
 
 const OPEN_STATUSES: FoodPostStatus[] = ["AVAILABLE", "PARTIALLY_RESERVED", "FULLY_RESERVED"];
-const MAX_IMAGES = 5;
 
 export type PhotoSlot = { existing: number } | { upload: number };
 
@@ -59,9 +59,7 @@ export async function updateFoodPost(
     throw new AppError(400, "Send photo_order with the new images");
   }
   if (input.photos) {
-    if (input.photos.length < 1 || input.photos.length > MAX_IMAGES) {
-      throw new AppError(400, `A post needs 1 to ${MAX_IMAGES} photos`);
-    }
+    if (input.photos.length < 1) throw new AppError(400, "A post needs at least 1 photo");
     const used = uploadSlots.map((slot) => slot.upload).sort((a, b) => a - b);
     if (used.length !== files.length || used.some((n, i) => n !== i)) {
       throw new AppError(400, "photo_order must use every uploaded image exactly once");
@@ -84,6 +82,8 @@ export async function updateFoodPost(
     const found = await Allergen.count({ where: { allergen_id: input.allergen_ids } });
     if (found !== input.allergen_ids.length) throw new AppError(400, "One or more allergens were not found");
   }
+
+  const maxPhotos = await setting("listings.max_photos");
 
   // Save new photos first; if anything below fails, they are deleted again.
   const newUrls = files.length > 0 ? await saveFoodImages(files) : [];
@@ -212,6 +212,9 @@ export async function updateFoodPost(
       // ----- Photos -----
       if (input.photos) {
         const current = new Map((post.images ?? []).map((image) => [image.food_image_id, image]));
+        // A post made when more photos were allowed can keep the ones it has.
+        const allowed = Math.max(maxPhotos, current.size);
+        if (input.photos.length > allowed) throw new AppError(400, `A post can have up to ${allowed} photos`);
         const kept = input.photos.filter((slot): slot is { existing: number } => "existing" in slot).map((s) => s.existing);
         if (kept.some((id) => !current.has(id)) || new Set(kept).size !== kept.length) {
           throw new AppError(400, "photo_order lists a photo that isn't on this post");
@@ -274,7 +277,7 @@ export async function updateFoodPost(
         ]
           .filter(Boolean)
           .join(" and ");
-        await Notification.bulkCreate(
+        await notify(
           active.map((r) => ({
             user_id: r.receiver_id,
             type: "FOOD_POST_CHANGED",
@@ -283,7 +286,7 @@ export async function updateFoodPost(
             related_food_post_id: foodPostId,
             related_reservation_id: r.reservation_id,
           })),
-          { transaction },
+          transaction,
         );
         notified = active.length;
       }

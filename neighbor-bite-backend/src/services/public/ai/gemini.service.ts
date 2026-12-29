@@ -2,6 +2,7 @@ import { Op } from "sequelize";
 import { env } from "../../../config/env";
 import { AppError } from "../../../middleware/error_handler";
 import { AiUsage, type AiFeature } from "../../../models";
+import { setting, type SettingKey } from "../settings/settings.service";
 
 export interface GeminiContent {
   role: "user" | "model";
@@ -24,13 +25,30 @@ const utcToday = () => {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 };
 
+const FEATURE_SETTINGS: Record<AiFeature, SettingKey> = {
+  RECOGNIZE: "ai.photo_recognition",
+  DESCRIBE: "ai.descriptions",
+  RECOMMEND: "ai.recommendations",
+  ASSISTANT: "ai.assistant",
+};
+
+/** True once this month's estimated spend has reached the cap an admin set. */
+async function monthlyCapReached() {
+  const cap = await setting("ai.monthly_cap_usd");
+  if (cap === 0) return false;
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const spent = await AiUsage.sum("estimated_cost", { where: { created_at: { [Op.gte]: monthStart } } });
+  return Number(spent ?? 0) >= cap;
+}
+
 export const isAiConfigured = () => Boolean(env.ai.geminiApiKey);
 
 export async function getUserAiQuota(userId: number) {
   const used = await AiUsage.count({
     where: { user_id: userId, created_at: { [Op.gte]: utcToday() } },
   });
-  const limit = env.ai.dailyLimit;
+  const limit = await setting("ai.daily_limit");
   return {
     configured: isAiConfigured(),
     provider: "google",
@@ -46,9 +64,16 @@ export async function generateWithGemini(opts: GenerateOptions) {
     throw new AppError(503, "AI is not configured (missing GEMINI_API_KEY)");
   }
 
+  if (!(await setting(FEATURE_SETTINGS[opts.feature]))) {
+    throw new AppError(403, "This AI feature is turned off right now", "AI_OFF");
+  }
+
   const quota = await getUserAiQuota(opts.userId);
   if (quota.remaining_today <= 0) {
     throw new AppError(429, `Daily AI limit reached (${quota.daily_limit}/day).`);
+  }
+  if (await monthlyCapReached()) {
+    throw new AppError(429, "AI features are paused until next month", "AI_BUDGET");
   }
 
   const model = env.ai.geminiModel;

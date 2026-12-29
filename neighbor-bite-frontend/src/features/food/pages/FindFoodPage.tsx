@@ -4,6 +4,7 @@ import { Alert } from '../../../shared/common-components/Alert/Alert';
 import { Button } from '../../../shared/common-components/Button/Button';
 import { Input } from '../../../shared/common-components/Input/Input';
 import { VegMark } from '../../../shared/common-components/VegMark/VegMark';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { getApiError } from '../../../shared/utils/api/errors';
 import { getAllergens, getCategories, listFoods } from '../api/food.api';
@@ -45,6 +46,7 @@ interface FeedState {
 }
 
 export default function FindFoodPage() {
+  const { config } = useConfig();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlKey = searchParams.toString();
   const params = readFeedParams(searchParams);
@@ -277,26 +279,28 @@ export default function FindFoodPage() {
             <Icon name="plus" size="sm" />
             Post food
           </Link>
-          <Button
-            type="button"
-            variant="soft"
-            size="sm"
-            icon={<Icon name="sparkles" size="sm" />}
-            disabled={aiLoading}
-            onClick={async () => {
-              setAiLoading(true);
-              setAiError(null);
-              try {
-                setAiPicks(await getAiRecommendations(params.veg === 'veg'));
-              } catch (err) {
-                setAiError(getApiError(err, 'Could not load AI recommendations.').message);
-              } finally {
-                setAiLoading(false);
-              }
-            }}
-          >
-            {aiLoading ? 'Picking…' : 'AI Picks'}
-          </Button>
+          {config.ai.recommendations && (
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              icon={<Icon name="sparkles" size="sm" />}
+              disabled={aiLoading}
+              onClick={async () => {
+                setAiLoading(true);
+                setAiError(null);
+                try {
+                  setAiPicks(await getAiRecommendations(params.veg === 'veg'));
+                } catch (err) {
+                  setAiError(getApiError(err, 'Could not load AI recommendations.').message);
+                } finally {
+                  setAiLoading(false);
+                }
+              }}
+            >
+              {aiLoading ? 'Picking…' : 'AI Picks'}
+            </Button>
+          )}
         </div>
       </div>
 

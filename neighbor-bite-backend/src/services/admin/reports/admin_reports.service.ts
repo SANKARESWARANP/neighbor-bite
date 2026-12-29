@@ -28,6 +28,7 @@ import { REASON_TEXT, reportCode, type ReportReason } from "../../public/reports
 import { ratingWhere } from "../../public/reviews/ratings";
 import { removeFood, unhideFood, type RemoveReason } from "../foods/admin_foods.service";
 import { suspendUser, warnUser } from "../users/suspension.service";
+import { utcForSql } from "../../../utils/sql_date";
 
 export const REPORT_TABS = ["open", "in_review", "resolved"] as const;
 export type ReportTab = (typeof REPORT_TABS)[number];
@@ -103,7 +104,7 @@ export async function listAdminReports(query: ReportListQuery) {
     sequelize.query<{ minutes: string | number | null }>(
       `SELECT AVG(TIMESTAMPDIFF(MINUTE, created_at, resolved_at)) AS minutes FROM reports
        WHERE resolved_at IS NOT NULL AND resolved_at >= :since`,
-      { replacements: { since }, type: QueryTypes.SELECT },
+      { replacements: { since: utcForSql(since) }, type: QueryTypes.SELECT },
     ),
   ]);
 

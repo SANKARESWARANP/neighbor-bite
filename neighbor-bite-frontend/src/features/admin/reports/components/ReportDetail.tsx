@@ -12,6 +12,7 @@ import { VegMark } from '../../../../shared/common-components/VegMark/VegMark';
 import { Icon } from '../../../../shared/icons/Icon';
 import { fileUrl } from '../../../../shared/utils/api/client';
 import { getApiError } from '../../../../shared/utils/api/errors';
+import { reservationRef } from '../../../reservations/utils/reservationText';
 import { Stars } from '../../../reviews/components/Stars';
 import { tagLabel } from '../../../reviews/utils/tags';
 import type { RemoveReason } from '../../foods/types/adminFoods.types';
@@ -160,7 +161,14 @@ export function ReportDetail({ reportId, onChanged, onClose }: ReportDetailProps
               <small>
                 {' '}
                 · {report.reporter.display_name}
-                {report.reservation && ` (reservation #${report.reservation.reservation_id})`}
+                {report.reservation && (
+                  <>
+                    {' · '}
+                    <Link to={`/admin/reservations?reservation=${report.reservation.reservation_id}`} className="res-link">
+                      {reservationRef(report.reservation.reservation_id)}
+                    </Link>
+                  </>
+                )}
               </small>
             )}
           </h3>

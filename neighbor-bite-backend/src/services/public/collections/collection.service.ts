@@ -3,6 +3,7 @@ import { AuditLog, FoodPost, Reservation, sequelize, User } from "../../../model
 import type { ReservationStatus, VerifiedMethod } from "../../../models";
 import { AppError } from "../../../middleware/error_handler";
 import { expireOverdueReservations } from "../expiry/expiry.service";
+import { notify } from "../notifications/notify.service";
 import { hashOtp, readQrToken, sha256 } from "../reservations/pickup_credentials";
 import { nextPostStatus } from "../reservations/reservation.service";
 
@@ -190,6 +191,33 @@ export async function verifyCollection(providerId: number, input: VerifyInput) {
       { transaction },
     );
 
+    const receiver = await User.findByPk(reservation.receiver_id, { attributes: ["display_name"], transaction });
+    const receiverName = receiver?.display_name ?? "Receiver";
+    const what = `${reservation.quantity} ${post.quantity_unit} of ${post.title}`;
+    const about = {
+      related_food_post_id: post.food_post_id,
+      related_reservation_id: reservation.reservation_id,
+    };
+    await notify(
+      [
+        {
+          user_id: reservation.receiver_id,
+          type: "COLLECTION_COMPLETED",
+          title: "Pickup complete",
+          message: `You collected ${what}. You can now leave a review.`,
+          ...about,
+        },
+        {
+          user_id: providerId,
+          type: "COLLECTION_VERIFIED",
+          title: "Pickup verified",
+          message: `${receiverName} collected ${what} (${input.method === "OTP" ? "OTP" : "QR code"} verified).`,
+          ...about,
+        },
+      ],
+      transaction,
+    );
+
     return {
       used: false as const,
       data: {
@@ -197,7 +225,7 @@ export async function verifyCollection(providerId: number, input: VerifyInput) {
         quantity: reservation.quantity,
         verified_method: reservation.verified_method,
         verified_at: reservation.verified_at,
-        receiver_id: reservation.receiver_id,
+        receiver: { display_name: receiverName },
         food: { food_post_id: post.food_post_id, title: post.title, quantity_unit: post.quantity_unit },
         post: {
           status: post.status,
@@ -213,7 +241,5 @@ export async function verifyCollection(providerId: number, input: VerifyInput) {
   // Lost the race to a second scan of the same code: report it like any reused code.
   if (result.used) throw await alreadyUsed(reservationId);
 
-  const { receiver_id, ...data } = result.data;
-  const receiver = await User.findByPk(receiver_id, { attributes: ["display_name"] });
-  return { ...data, receiver: { display_name: receiver?.display_name ?? "Receiver" } };
+  return result.data;
 }

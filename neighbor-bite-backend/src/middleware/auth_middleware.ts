@@ -1,7 +1,27 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
+import { setting } from "../services/public/settings/settings.service";
 import { accountOf } from "./account_status";
+
+// Maintenance mode makes the app read-only for everyone but admins. Pickups that
+// are already booked still work: people may be standing at the door.
+const ALWAYS_ALLOWED = [
+    /^\/api\/collections\/verify\/?$/,
+    /^\/api\/reservations\/\d+\/pickup-code\/?$/,
+    /^\/api\/notifications\//,
+];
+export const MAINTENANCE = {
+    message: "NeighborBite is being updated, so changes are paused for now. Please try again in a while.",
+    code: "MAINTENANCE",
+};
+
+async function pausedForMaintenance(req: Request) {
+    if (req.method === "GET" || req.method === "HEAD") return false;
+    const path = req.originalUrl.split("?")[0];
+    if (ALWAYS_ALLOWED.some((allowed) => allowed.test(path))) return false;
+    return setting("security.maintenance_mode");
+}
 
 export interface AuthenticatedRequest extends Request {
     user?: {
@@ -59,6 +79,18 @@ export async function AuthRequest(
     }
     req.user.role = account.role;
 
+    if (account.role !== "ADMIN" && (await pausedForMaintenance(req))) {
+        return res.status(503).json(MAINTENANCE);
+    }
+
+    next();
+}
+
+// For changes that need no login, such as registering.
+export async function BlockInMaintenance(req: Request, res: Response, next: NextFunction) {
+    if (await pausedForMaintenance(req)) {
+        return res.status(503).json(MAINTENANCE);
+    }
     next();
 }
 

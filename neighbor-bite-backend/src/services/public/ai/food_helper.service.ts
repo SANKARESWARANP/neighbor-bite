@@ -1,5 +1,6 @@
 import { AppError } from "../../../middleware/error_handler";
 import { Allergen, FoodCategory } from "../../../models";
+import { setting } from "../settings/settings.service";
 import { generateWithGemini, type GeminiContent } from "./gemini.service";
 
 export interface FoodHelperInput {
@@ -24,7 +25,7 @@ export async function suggestFoodDetails(
   input: FoodHelperInput,
 ): Promise<FoodHelperResult> {
   const title = input.title?.trim() ?? "";
-  const imageBase64 = input.imageBase64?.trim() ?? "";
+  let imageBase64 = input.imageBase64?.trim() ?? "";
   const mimeType = input.mimeType?.trim() || "image/jpeg";
 
   if (!title && !imageBase64) {
@@ -33,6 +34,14 @@ export async function suggestFoodDetails(
 
   if (imageBase64 && !ALLOWED_MIMES.has(mimeType)) {
     throw new AppError(400, "Unsupported image type (use JPEG, PNG, or WebP)");
+  }
+
+  // Photo recognition is off: fall back to the title, if there is one.
+  if (imageBase64 && !(await setting("ai.photo_recognition"))) {
+    if (!title) {
+      throw new AppError(403, "Reading photos with AI is turned off. Type the food name and try again.", "AI_OFF");
+    }
+    imageBase64 = "";
   }
 
   const [categories, allergens] = await Promise.all([

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert } from '../../../shared/common-components/Alert/Alert';
 import { Card } from '../../../shared/common-components/Card/Card';
 import { Switch } from '../../../shared/common-components/Switch/Switch';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { getApiError } from '../../../shared/utils/api/errors';
 import { saveNotificationSettings } from '../api/settings.api';
@@ -11,10 +12,10 @@ import { SettingRow } from './SettingRow';
 type Key = keyof NotificationSettings;
 
 const CHANNELS: { key: Key; title: string; description: string }[] = [
-  { key: 'email_enabled', title: 'Email', description: 'Updates sent to your email address' },
+  { key: 'email_enabled', title: 'Email', description: 'Also send the updates you choose below to your email address' },
 ];
 
-const TOPICS: { key: Key; title: string; description: string }[] = [
+const topics = (reminderMinutes: number): { key: Key; title: string; description: string }[] => [
   {
     key: 'reservation_updates',
     title: 'Reservation updates',
@@ -23,7 +24,7 @@ const TOPICS: { key: Key; title: string; description: string }[] = [
   {
     key: 'pickup_reminders',
     title: 'Pickup reminders',
-    description: 'When a pickup deadline is coming up',
+    description: `About ${reminderMinutes} minutes before a pickup deadline`,
   },
 ];
 
@@ -33,6 +34,7 @@ interface NotificationsCardProps {
 }
 
 export function NotificationsCard({ settings, onChange }: NotificationsCardProps) {
+  const { config } = useConfig();
   const [savingKey, setSavingKey] = useState<Key | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,11 +54,11 @@ export function NotificationsCard({ settings, onChange }: NotificationsCardProps
     }
   }
 
-  const renderSwitch = (key: Key, title: string) => (
+  const renderSwitch = (key: Key, title: string, available = true) => (
     <Switch
       label={title}
       checked={settings[key]}
-      disabled={savingKey !== null}
+      disabled={savingKey !== null || !available}
       onChange={(e) => toggle(key, e.target.checked)}
     />
   );
@@ -83,10 +85,10 @@ export function NotificationsCard({ settings, onChange }: NotificationsCardProps
         </SettingRow>
       ))}
 
-      <h3 className="settings-subhead">What we tell you about</h3>
-      {TOPICS.map((item) => (
+      <h3 className="settings-subhead">What we email you about</h3>
+      {topics(config.reminder_minutes).map((item) => (
         <SettingRow key={item.key} title={item.title} description={item.description}>
-          {renderSwitch(item.key, item.title)}
+          {renderSwitch(item.key, item.title, settings.email_enabled)}
         </SettingRow>
       ))}
       <SettingRow title="Account & security" description="Password changes and sign-in alerts">
@@ -96,7 +98,9 @@ export function NotificationsCard({ settings, onChange }: NotificationsCardProps
         </span>
       </SettingRow>
 
-      <p className="settings-note">In-app notifications and security emails can't be turned off.</p>
+      <p className="settings-note">
+        These choices are for email only. In-app notifications and security emails can't be turned off.
+      </p>
       {error && (
         <Alert variant="danger" className="settings-card-alert">
           {error}

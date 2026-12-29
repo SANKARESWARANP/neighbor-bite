@@ -1,29 +1,49 @@
 import { randomUUID } from "crypto";
+import type { NextFunction, Request, Response } from "express";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
-import multer from "multer";
+import multer, { MulterError } from "multer";
 import sharp from "sharp";
+import { setting } from "../services/public/settings/settings.service";
 import { AppError } from "./error_handler";
 
 // Uploaded files are saved in <project root>/uploads and served at /uploads.
 export const UPLOAD_ROOT = path.resolve(process.cwd(), "uploads");
 const FOOD_IMAGES_DIR = path.join(UPLOAD_ROOT, "food-images");
 
-const MAX_FOOD_IMAGES = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-// Reads up to 5 photos (JPG, PNG or WebP, 5 MB each) from the "images" field.
-// Files are held in memory until saveFoodImages() checks and saves them.
-export const foodImagesUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: MAX_FOOD_IMAGES },
-  fileFilter: (req, file, callback) => {
-    if (!ALLOWED_TYPES.includes(file.mimetype)) {
-      return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
-    }
-    callback(null, true);
-  },
-}).array("images", MAX_FOOD_IMAGES);
+// Reads JPG, PNG or WebP photos from one form field. The size limit is an admin
+// setting, so it's looked up for each upload. Files are held in memory until one
+// of the save functions below checks and saves them.
+function imagesUpload(field: string, maxFiles: () => number | Promise<number>, single = false) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const [maxMb, files] = await Promise.all([setting("listings.max_image_mb"), maxFiles()]);
+    const upload = multer({
+      storage: multer.memoryStorage(),
+      limits: { fileSize: maxMb * 1024 * 1024, files },
+      fileFilter: (_req, file, callback) => {
+        if (!ALLOWED_TYPES.includes(file.mimetype)) {
+          return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
+        }
+        callback(null, true);
+      },
+    });
+    const read = single ? upload.single(field) : upload.array(field, files);
+    read(req, res, (error: unknown) => {
+      if (!(error instanceof MulterError)) return next(error);
+      if (error.code === "LIMIT_FILE_SIZE") {
+        return next(new AppError(413, `Each image must be ${maxMb} MB or smaller`));
+      }
+      if (error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE") {
+        return next(new AppError(400, `Send up to ${files} image${files === 1 ? "" : "s"} in the "${field}" field`));
+      }
+      next(error);
+    });
+  };
+}
+
+export const foodImagesUpload = imagesUpload("images", () => setting("listings.max_photos"));
 
 // Converts each photo to WebP (max 1600 px, location data removed) and saves it
 // in uploads/food-images. Returns the URLs. If any file isn't a real image,
@@ -72,17 +92,7 @@ export async function deleteFoodImages(urls: string[]) {
 const REPORT_IMAGES_DIR = path.join(UPLOAD_ROOT, "report-images");
 export const MAX_REPORT_IMAGES = 3;
 
-// Reads up to 3 photos (JPG, PNG or WebP, 5 MB each) from the "images" field.
-export const reportImagesUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: MAX_REPORT_IMAGES },
-  fileFilter: (req, file, callback) => {
-    if (!ALLOWED_TYPES.includes(file.mimetype)) {
-      return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
-    }
-    callback(null, true);
-  },
-}).array("images", MAX_REPORT_IMAGES);
+export const reportImagesUpload = imagesUpload("images", () => MAX_REPORT_IMAGES);
 
 // Same conversion as food photos, saved in uploads/report-images.
 export async function saveReportImages(files: Express.Multer.File[]) {
@@ -100,17 +110,7 @@ export async function deleteReportImages(urls: string[]) {
 const AVATARS_DIR = path.join(UPLOAD_ROOT, "avatars");
 const AVATAR_URL_PREFIX = "/uploads/avatars/";
 
-// Reads one photo (JPG, PNG or WebP, up to 5 MB) from the "avatar" field.
-export const avatarUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-  fileFilter: (req, file, callback) => {
-    if (!ALLOWED_TYPES.includes(file.mimetype)) {
-      return callback(new AppError(400, "Only JPG, PNG or WebP images are allowed"));
-    }
-    callback(null, true);
-  },
-}).single("avatar");
+export const avatarUpload = imagesUpload("avatar", () => 1, true);
 
 // Crops the photo to a 256 px square WebP (location data removed), saves it in
 // uploads/avatars and returns its URL.

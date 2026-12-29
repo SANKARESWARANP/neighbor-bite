@@ -1,6 +1,8 @@
 import { literal, Op, QueryTypes } from "sequelize";
 import { FoodPost, Report, Reservation, sequelize, User } from "../../../models";
 import { REASON_TEXT, reportCode, type ReportReason } from "../../public/reports/reports.service";
+import { DAY_MS, startOfToday } from "../../../utils/local_day";
+import { utcForSql } from "../../../utils/sql_date";
 
 export interface DailyPickupPoint {
   date: string;
@@ -34,6 +36,7 @@ export interface AdminOverview {
   pickups: {
     active_reservations: number;
     completed_total: number;
+    /** Over the same days as `daily` */
     completed_7d: number;
     portions_saved: number;
     daily: DailyPickupPoint[];
@@ -52,11 +55,12 @@ function isoDate(d: Date) {
 
 /**
  * Platform-wide KPIs, 7-day pickup trend, and top urgent reports for /admin (A01).
+ * The trend is today and the 6 days before it, in the admin's time zone.
  */
-export async function getAdminOverview(): Promise<AdminOverview> {
+export async function getAdminOverview(tzOffset: number): Promise<AdminOverview> {
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const chartStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6));
+  const chartStart = new Date(startOfToday(tzOffset).getTime() - 6 * DAY_MS);
 
   const [
     totalUsers,
@@ -95,7 +99,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     Reservation.count({ where: { status: "ACTIVE" } }),
     Reservation.count({ where: { status: "COMPLETED" } }),
     Reservation.count({
-      where: { status: "COMPLETED", verified_at: { [Op.gte]: sevenDaysAgo } },
+      where: { status: "COMPLETED", verified_at: { [Op.gte]: chartStart } },
     }),
     Reservation.sum("quantity", { where: { status: "COMPLETED" } }),
 
@@ -109,7 +113,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     }),
 
     sequelize.query<{ day: string; pickups: number | string; portions: number | string }>(
-      `SELECT DATE_FORMAT(verified_at, '%Y-%m-%d') AS day,
+      `SELECT DATE_FORMAT(verified_at - INTERVAL :tzOffset MINUTE, '%Y-%m-%d') AS day,
               COUNT(*) AS pickups,
               COALESCE(SUM(quantity), 0) AS portions
          FROM reservations
@@ -117,7 +121,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
           AND verified_at >= :since
         GROUP BY day
         ORDER BY day ASC`,
-      { replacements: { since: chartStart }, type: QueryTypes.SELECT },
+      { replacements: { since: utcForSql(chartStart), tzOffset }, type: QueryTypes.SELECT },
     ),
 
     Report.findAll({
@@ -140,8 +144,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
 
   const daily: DailyPickupPoint[] = [];
   for (let i = 0; i < 7; i += 1) {
-    const day = new Date(chartStart.getTime() + i * 24 * 60 * 60 * 1000);
-    const key = isoDate(day);
+    // Shifted so that its UTC date is the admin's date, like the query does.
+    const key = isoDate(new Date(chartStart.getTime() - tzOffset * 60 * 1000 + i * DAY_MS));
     const hit = byDay.get(key);
     daily.push({
       date: key,

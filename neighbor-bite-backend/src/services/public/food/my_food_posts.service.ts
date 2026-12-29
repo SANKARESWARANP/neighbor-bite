@@ -312,7 +312,8 @@ export async function getMyFoodPost(ownerId: number, foodPostId: number) {
           review_count: Number(rating?.count ?? 0),
           pickups: stats.pickups.get(row.receiver_id) ?? 0,
         },
-        cancellation: cancels.get(row.reservation_id) ?? null,
+        // An admin's reason can be about the receiver's account, so it isn't passed on.
+        cancellation: row.status === "CANCELLED_BY_ADMIN" ? null : (cancels.get(row.reservation_id) ?? null),
         can_cancel: row.status === "ACTIVE",
       };
     }),

@@ -15,11 +15,14 @@ import { sendMail } from "../../../config/mail.config";
 import { forgetAccount } from "../../../middleware/account_status";
 import { liftExpiredSuspensions, suspendedUntil } from "../../admin/users/suspension.service";
 import { env } from "../../../config/env";
+import { notify } from "../notifications/notify.service";
 import {
   clearFailedLogins,
   getLockout,
   recordFailedLogin,
 } from "./login_attempts";
+import { PASSWORD_CHANGED_ACTION, recordLockout, recordSignIn, type SignInDevice } from "./sign_in_alerts";
+import { setting } from "../settings/settings.service";
 
 // Kept here too for the files that import it from auth.service.
 export { escapeHtml } from "../../../utils/html";
@@ -42,8 +45,8 @@ export const PASSWORD_HISTORY_COUNT = 3;
 const hashToken = (token: string) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-// Used by login and refresh: a 15-minute JWT access token plus a new
-// 7-day refresh token saved in the refresh_tokens table.
+// Used by login and refresh: a short-lived JWT access token (15 minutes, unless
+// an admin changes it) plus a new 7-day refresh token saved in the refresh_tokens table.
 async function createTokens(user: User, transaction?: Transaction) {
   const refreshToken = crypto.randomBytes(48).toString("base64url");
   const refreshTokenExpiresAt = new Date(
@@ -64,7 +67,7 @@ async function createTokens(user: User, transaction?: Transaction) {
   const accessToken = jwt.sign(
     { userId: user.user_id, role: user.role, sid: saved.refresh_token_id },
     env.jwtAccessSecret,
-    { expiresIn: "15m" },
+    { expiresIn: (await setting("security.access_token_minutes")) * 60 },
   );
 
   return {
@@ -82,7 +85,7 @@ export interface RegisterUserInput {
   phone?: string | null;
 }
 
-export async function registerUser(input: RegisterUserInput) {
+export async function registerUser(input: RegisterUserInput, device: SignInDevice, ip: string) {
   const email = input.email.trim().toLowerCase();
   const display_name = input.display_name.trim();
   const phone = input.phone?.trim() || null;
@@ -109,6 +112,8 @@ export async function registerUser(input: RegisterUserInput) {
       return { user: created, tokens: await createTokens(created, transaction) };
     });
 
+    // The browser they registered with is the first one we know.
+    await recordSignIn(user.user_id, device, ip);
     return { status: "OK" as const, ...tokens, user: toSafeUser(user) };
   } catch (error) {
     if (error instanceof UniqueConstraintError) {
@@ -118,7 +123,7 @@ export async function registerUser(input: RegisterUserInput) {
   }
 }
 
-export async function loginUser(email: string, password: string, ip: string) {
+export async function loginUser(email: string, password: string, device: SignInDevice, ip: string) {
   const lockedForSeconds = await getLockout(email, ip);
   if (lockedForSeconds !== null) {
     return { status: "LOCKED" as const, retryAfterSeconds: lockedForSeconds };
@@ -133,6 +138,7 @@ export async function loginUser(email: string, password: string, ip: string) {
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     const { attemptsLeft, retryAfterSeconds } = await recordFailedLogin(email, ip);
     if (retryAfterSeconds !== null) {
+      await recordLockout(email, user?.user_id ?? null, ip);
       return { status: "LOCKED" as const, retryAfterSeconds };
     }
     return { status: "INVALID_CREDENTIALS" as const, attemptsLeft };
@@ -169,6 +175,7 @@ export async function loginUser(email: string, password: string, ip: string) {
   }
 
   const tokens = await createTokens(user);
+  await recordSignIn(user.user_id, device, ip);
 
   return { status: "OK" as const, ...tokens, user: toSafeUser(user), reactivated };
 }
@@ -275,6 +282,7 @@ export async function resetUserPassword(
   email: string,
   code: string,
   newPassword: string,
+  ip: string | null,
 ) {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await User.findOne({ where: { email: normalizedEmail } });
@@ -325,6 +333,7 @@ export async function resetUserPassword(
       { revoked_at: new Date() },
       { where: { user_id: user.user_id, revoked_at: null }, transaction },
     );
+    await passwordChanged(user.user_id, "RESET", ip, transaction);
   });
 
   return { status: "OK" as const };
@@ -337,6 +346,7 @@ export async function changeUserPassword(
   currentPassword: string,
   newPassword: string,
   keepSessionId: number | undefined,
+  ip: string | null,
 ) {
   const user = await User.findByPk(userId);
   if (!user || user.status !== "ACTIVE") {
@@ -371,9 +381,40 @@ export async function changeUserPassword(
         transaction,
       },
     );
+    await passwordChanged(user.user_id, "CHANGED", ip, transaction);
   });
 
   return { status: "OK" as const };
+}
+
+/** Adds the change to the audit log and tells the user. */
+async function passwordChanged(userId: number, how: "CHANGED" | "RESET", ip: string | null, transaction: Transaction) {
+  await AuditLog.create(
+    {
+      actor_user_id: userId,
+      action: PASSWORD_CHANGED_ACTION,
+      entity_type: "user",
+      entity_id: userId,
+      details: { method: how === "RESET" ? "email code" : "current password" },
+      ip_address: ip,
+    },
+    { transaction },
+  );
+  const whatHappened =
+    how === "RESET"
+      ? "Your password was reset, and every session was logged out."
+      : "Your password was changed, and your other sessions were logged out.";
+  await notify(
+    [
+      {
+        user_id: userId,
+        type: "PASSWORD_CHANGED",
+        title: "Your password was changed",
+        message: `${whatHappened} If this wasn't you, use "Forgot password" on the login page straight away.`,
+      },
+    ],
+    transaction,
+  );
 }
 
 // ---------------------------------------------------------------------------

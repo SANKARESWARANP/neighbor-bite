@@ -82,6 +82,19 @@
   }
 }
 
+// Unread notifications
+.user-nav-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--green-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
 .user-side-user {
   display: flex;
   align-items: center;
@@ -179,6 +192,16 @@
   padding: 24px;
 }
 
+// Maintenance notice, above the page
+.user-notice {
+  margin-bottom: 18px;
+
+  a {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
 // ----- Mobile bottom tabs (hidden on larger screens) -----
 .user-tabbar {
   display: none;
@@ -250,6 +273,15 @@
     &.active::before {
       left: -10px;
     }
+  }
+
+  .user-nav-count {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
   }
 
   .user-side-user {

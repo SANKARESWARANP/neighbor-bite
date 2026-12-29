@@ -35,9 +35,12 @@ export function timeLeft(until: Date, now: number) {
   const left = until.getTime() - now;
   if (left <= 0) return null;
   if (left >= 2 * DAY_MS) return `${Math.floor(left / DAY_MS)} days left`;
-  const hours = Math.floor(left / HOUR_MS);
-  const minutes = Math.ceil((left % HOUR_MS) / MINUTE_MS);
-  return hours > 0 ? `${hours}h ${minutes}m left` : `${minutes} min left`;
+  // Round up to whole minutes before splitting, so 4h 59m 30s is "5h left", not "4h 60m left".
+  const total = Math.ceil(left / MINUTE_MS);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours === 0) return `${minutes} min left`;
+  return minutes === 0 ? `${hours}h left` : `${hours}h ${minutes}m left`;
 }
 
 /** "just now", "25 min ago", "3 hr ago", "2 days ago". */

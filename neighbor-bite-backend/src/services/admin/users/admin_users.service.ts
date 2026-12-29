@@ -6,6 +6,7 @@ import type { Order, WhereOptions } from "sequelize";
 import { AppError } from "../../../middleware/error_handler";
 import { AuditLog, FoodPost, RefreshToken, Reservation, Review, sequelize, User, UserSuspension } from "../../../models";
 import { csvCell } from "../../public/me/stats.service";
+import { utcForSql } from "../../../utils/sql_date";
 
 export const USER_FILTERS = ["all", "active", "suspended", "flagged"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
@@ -61,8 +62,8 @@ export async function computeFlags(userIds?: number[]): Promise<Map<number, Flag
   const onlyUsers = userIds ? "WHERE t.user_id IN (:ids)" : "";
   const replacements = {
     ids: userIds ?? [],
-    bulkSince: new Date(Date.now() - FLAG_RULES.bulkDays * DAY_MS),
-    since: new Date(Date.now() - FLAG_RULES.windowDays * DAY_MS),
+    bulkSince: utcForSql(new Date(Date.now() - FLAG_RULES.bulkDays * DAY_MS)),
+    since: utcForSql(new Date(Date.now() - FLAG_RULES.windowDays * DAY_MS)),
   };
 
   const [bulk, noShows, reports] = await Promise.all([

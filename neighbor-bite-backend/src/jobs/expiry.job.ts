@@ -1,17 +1,20 @@
 import { expireOverduePosts, expireOverdueReservations } from "../services/public/expiry/expiry.service";
+import { sendPickupReminders } from "../services/public/notifications/reminders.service";
 import { liftExpiredSuspensions } from "../services/admin/users/suspension.service";
 
 const EVERY_MS = 60 * 1000;
 
 /**
  * One pass: posts first (they take their reservations with them), then any
- * reservation still overdue, then suspensions whose time is up.
+ * reservation still overdue, then suspensions whose time is up, then reminders
+ * for the posts that are about to close.
  */
 export async function runExpiry() {
   const posts = await expireOverduePosts();
   const reservations = await expireOverdueReservations();
   const suspensions = await liftExpiredSuspensions();
-  return { posts, reservations, suspensions };
+  const reminders = await sendPickupReminders();
+  return { posts, reservations, suspensions, reminders };
 }
 
 /**
@@ -25,11 +28,12 @@ export function startExpiryJob() {
   const tick = () => {
     if (running) return;
     running = runExpiry()
-      .then(({ posts, reservations, suspensions }) => {
+      .then(({ posts, reservations, suspensions, reminders }) => {
         if (posts > 0 || reservations > 0) {
           console.log(`Expiry job: ${posts} post(s) and ${reservations} other reservation(s) expired`);
         }
         if (suspensions > 0) console.log(`Expiry job: ${suspensions} suspension(s) ended`);
+        if (reminders > 0) console.log(`Expiry job: ${reminders} pickup reminder(s) sent`);
       })
       .catch((error) => {
         console.error("Expiry job failed:", error instanceof Error ? error.message : error);

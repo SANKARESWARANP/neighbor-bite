@@ -6,6 +6,7 @@ import { Button } from '../../../shared/common-components/Button/Button';
 import { Checkbox } from '../../../shared/common-components/Checkbox/Checkbox';
 import { StatusBadge } from '../../../shared/common-components/StatusBadge/StatusBadge';
 import { Textarea } from '../../../shared/common-components/Textarea/Textarea';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { fileUrl } from '../../../shared/utils/api/client';
 import { getApiError } from '../../../shared/utils/api/errors';
@@ -166,6 +167,7 @@ export default function ReportPage() {
 // ---------------------------------------------------------------------------
 
 function ReportForm({ context, reportRef, onDone }: { context: ReportContext; reportRef: ReportRef; onDone: (result: ReportResult) => void }) {
+  const { config } = useConfig();
   const navigate = useNavigate();
   const [reason, setReason] = useState('');
   const [illness, setIllness] = useState(false);
@@ -281,7 +283,7 @@ function ReportForm({ context, reportRef, onDone }: { context: ReportContext; re
       <div className="rp-field">
         <span className="rp-legend">Photos (optional)</span>
         <PhotoPicker photos={photos} onChange={setPhotos} max={MAX_IMAGES} cover={false} />
-        <span className="rp-muted">Up to {MAX_IMAGES} images, 5 MB each. Only our safety team sees them.</span>
+        <span className="rp-muted">Up to {MAX_IMAGES} images, {config.max_image_mb} MB each. Only our safety team sees them.</span>
       </div>
 
       {context.can_hide_provider && context.person && !context.provider_hidden && (

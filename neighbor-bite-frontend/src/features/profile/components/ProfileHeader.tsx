@@ -2,13 +2,13 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Alert } from '../../../shared/common-components/Alert/Alert';
 import { Avatar } from '../../../shared/common-components/Avatar/Avatar';
 import { Button } from '../../../shared/common-components/Button/Button';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { getApiError } from '../../../shared/utils/api/errors';
 import { uploadAvatar } from '../api/profile.api';
 import type { Profile } from '../types/profile.types';
 
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 interface ProfileHeaderProps {
   profile: Profile;
@@ -21,6 +21,7 @@ function memberSince(createdAt: string): string {
 
 // Cover band, photo, name, verification tags and the "Change photo" button.
 export function ProfileHeader({ profile, onProfileChange }: ProfileHeaderProps) {
+  const maxMb = useConfig().config.max_image_mb;
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,8 +35,8 @@ export function ProfileHeader({ profile, onProfileChange }: ProfileHeaderProps) 
       setError('Choose a JPG, PNG or WebP image.');
       return;
     }
-    if (file.size > MAX_PHOTO_BYTES) {
-      setError('The photo must be 5 MB or smaller.');
+    if (file.size > maxMb * 1024 * 1024) {
+      setError(`The photo must be ${maxMb} MB or smaller.`);
       return;
     }
 

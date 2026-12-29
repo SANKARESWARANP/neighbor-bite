@@ -16,6 +16,7 @@ import { AppError } from "../../../middleware/error_handler";
 import { deleteFoodImages, saveFoodImages } from "../../../middleware/upload";
 import { distanceKm, findOrigin } from "./food_feed.service";
 import { ratingWhere } from "../reviews/ratings";
+import { setting } from "../settings/settings.service";
 
 const HOUR_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -245,6 +246,11 @@ export async function createFoodPost(
   }
 
   checkTiming(category, input.prepared_at, input.available_until);
+  const minMinutes = await setting("listings.min_minutes_before_deadline");
+  // One minute of slack: the form's times have no seconds.
+  if (input.available_until.getTime() < Date.now() + (minMinutes - 1) * 60 * 1000) {
+    throw new AppError(400, `The collection deadline must be at least ${minMinutes} minutes from now`);
+  }
 
   const allergenIds = [...new Set(input.allergen_ids)];
   if (allergenIds.length > 0) {

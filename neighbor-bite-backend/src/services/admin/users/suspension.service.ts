@@ -13,6 +13,7 @@ import { AuditLog, FoodPost, Notification, RefreshToken, Reservation, sequelize,
 import type { FoodPostStatus, SuspensionReason } from "../../../models";
 import { escapeHtml } from "../../../utils/html";
 import { expireOverduePosts, expireOverdueReservations } from "../../public/expiry/expiry.service";
+import { notify, type Notice } from "../../public/notifications/notify.service";
 import { nextPostStatus } from "../../public/reservations/reservation.service";
 
 export const SUSPENSION_REASONS = ["NO_SHOWS", "UNSAFE_FOOD", "FRAUD_SPAM", "HARASSMENT", "OTHER"] as const;
@@ -114,7 +115,7 @@ export async function suspendUser(adminId: number, userId: number, input: Suspen
       : [];
 
     const audits: Record<string, unknown>[] = [];
-    const notices: Record<string, unknown>[] = [];
+    const notices: Notice[] = [];
 
     // 1. Their reservations on other people's posts: the food goes back.
     const cancelledReservations = reservations.filter((r) => r.receiver_id === userId);
@@ -216,7 +217,7 @@ export async function suspendUser(adminId: number, userId: number, input: Suspen
       ip_address: ip,
     });
     await AuditLog.bulkCreate(audits, { transaction });
-    if (notices.length) await Notification.bulkCreate(notices, { transaction });
+    await notify(notices, transaction);
 
     return {
       user,

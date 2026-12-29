@@ -44,7 +44,7 @@ export function getApiError(error: unknown, fallback: string): ApiErrorInfo {
     };
   }
 
-  if (status >= 500) {
+  if (status >= 500 && data?.code !== 'MAINTENANCE') {
     return { status, message: fallback, ...extra };
   }
 

@@ -51,14 +51,9 @@ export function errorHandler(
     });
   }
 
+  // Size and count limits already have their own message (middleware/upload.ts).
   if (error instanceof MulterError) {
-    const messages: Partial<Record<MulterError["code"], string>> = {
-      LIMIT_FILE_SIZE: "Each image must be 5 MB or smaller",
-      LIMIT_FILE_COUNT: "Too many images: food posts take up to 5, reports up to 3",
-      LIMIT_UNEXPECTED_FILE: 'Send images in the "images" field (up to 5 for food posts, 3 for reports)',
-    };
-    const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-    return res.status(status).json({ message: messages[error.code] ?? "Invalid file upload" });
+    return res.status(400).json({ message: "Invalid file upload" });
   }
 
   if (isBodyParserError(error)) {

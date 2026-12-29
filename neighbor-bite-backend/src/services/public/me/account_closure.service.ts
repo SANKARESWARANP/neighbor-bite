@@ -34,6 +34,7 @@ import {
   VerificationCode,
 } from "../../../models";
 import { escapeHtml } from "../auth/auth.service";
+import { LOCKOUT_ACTION, PASSWORD_CHANGED_ACTION, SIGN_IN_ACTION } from "../auth/sign_in_alerts";
 
 const CODE_TTL_MINUTES = 10;
 const MAX_CODE_ATTEMPTS = 5;
@@ -173,6 +174,15 @@ export async function deleteAccount(userId: number, password: string, code: stri
     await NotificationPreference.destroy(byUser);
     await Notification.destroy(byUser);
     await IdempotencyKey.destroy(byUser);
+    // Which browsers and IP addresses they signed in from.
+    await AuditLog.destroy({
+      where: {
+        entity_type: "user",
+        entity_id: userId,
+        action: [SIGN_IN_ACTION, PASSWORD_CHANGED_ACTION, LOCKOUT_ACTION],
+      },
+      transaction,
+    });
 
     const conversations = await AiConversation.findAll({
       attributes: ["ai_conversation_id"],

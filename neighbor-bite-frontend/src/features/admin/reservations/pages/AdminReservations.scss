@@ -1,0 +1,37 @@
+// Admin reservations (/admin/reservations). The page frame, tiles, table, panel and
+// dialog reuse Reservations.scss, MyFoodPosts.scss, AdminHomePage.scss,
+// AdminUsers.scss and AdminFoods.scss.
+
+.ars-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ars-time {
+  white-space: nowrap;
+}
+
+// The ID opens the details, like clicking anywhere on the row.
+.ars-code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--green-3);
+    text-decoration: underline;
+  }
+}

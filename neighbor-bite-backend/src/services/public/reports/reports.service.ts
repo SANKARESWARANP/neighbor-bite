@@ -7,6 +7,7 @@
 
 import { Op } from "sequelize";
 import { AppError } from "../../../middleware/error_handler";
+import { setting } from "../settings/settings.service";
 import { deleteReportImages, saveReportImages } from "../../../middleware/upload";
 import {
   AuditLog,
@@ -21,7 +22,6 @@ import {
   Reservation,
   Review,
   sequelize,
-  Setting,
   User,
 } from "../../../models";
 import type { FoodPostStatus, ReportPriority, ReportTarget } from "../../../models";
@@ -182,12 +182,6 @@ async function earlierReport(userId: number, target: ReportTarget, r: Resolved) 
   return Report.findOne({ where: { reporter_id: userId, ...where }, attributes: ["report_id", "status", "created_at"] });
 }
 
-/** Admin setting: hide a listing as soon as someone who collected it reports illness. On unless turned off. */
-async function autoHideOnIllness() {
-  const setting = await Setting.findByPk("reports");
-  return setting?.setting_value?.auto_hide_on_illness !== false;
-}
-
 // ---------------------------------------------------------------------------
 // The report page
 // ---------------------------------------------------------------------------
@@ -263,7 +257,7 @@ export async function createReport(userId: number, input: ReportInput, files: Ex
   }
 
   const priority = priorityOf(target, input.reason, illness);
-  const autoHide = illness && r.collected && (await autoHideOnIllness());
+  const autoHide = illness && r.collected && (await setting("reports.auto_hide_on_illness"));
   const imageUrls = files.length ? await saveReportImages(files) : [];
 
   let result: { report: Report; hidden: boolean };

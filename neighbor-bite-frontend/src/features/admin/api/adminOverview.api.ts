@@ -44,7 +44,11 @@ export interface AdminOverview {
   };
 }
 
+/** The chart's days are the admin's own days, so the server needs their time zone. */
 export async function getAdminOverview(signal?: AbortSignal): Promise<AdminOverview> {
-  const { data } = await api.get<AdminOverview>('/api/admin/overview', { signal });
+  const { data } = await api.get<AdminOverview>('/api/admin/overview', {
+    params: { tz_offset: new Date().getTimezoneOffset() },
+    signal,
+  });
   return data;
 }

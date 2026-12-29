@@ -10,6 +10,7 @@ import { apiLimiter } from "./middleware/rate_limiter";
 import { errorHandler, notFoundHandler } from "./middleware/error_handler";
 import { UPLOAD_ROOT } from "./middleware/upload";
 import { startExpiryJob } from "./jobs/expiry.job";
+import { emailsSettled } from "./services/public/notifications/notify.service";
 
 const app = express()
 
@@ -58,12 +59,13 @@ async function start_server() {
         console.log(`server is running on ${port}`)
     })
 
-    // Marks posts and reservations past their deadline as EXPIRED, every minute.
+    // Every minute: expires posts and reservations past their deadline and sends pickup reminders.
     const stopExpiryJob = startExpiryJob();
 
     const shutdown = () => {
         server.close(async () => {
             await stopExpiryJob();
+            await emailsSettled();
             await disconnectRedis();
             await sequelize.close();
             process.exit(0);

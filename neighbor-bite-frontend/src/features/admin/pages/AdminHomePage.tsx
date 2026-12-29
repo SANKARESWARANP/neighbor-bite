@@ -217,6 +217,17 @@ export default function AdminHomePage() {
           <Icon name="right" size="sm" />
         </Link>
 
+        <Link to="/admin/reservations" className="res-card res-row">
+          <span className="res-row-icon done">
+            <Icon name="ticket" size="sm" />
+          </span>
+          <span className="res-row-text">
+            <b>Reservations</b>
+            <small>Look up any reservation, see how it ended, or cancel one that's still active</small>
+          </span>
+          <Icon name="right" size="sm" />
+        </Link>
+
         <Link to="/admin/categories" className="res-card res-row">
           <span className="res-row-icon done">
             <Icon name="tag" size="sm" />
@@ -224,6 +235,28 @@ export default function AdminHomePage() {
           <span className="res-row-text">
             <b>Food categories</b>
             <small>Add, rename, reorder or deactivate categories, and set each one's shelf-life limit</small>
+          </span>
+          <Icon name="right" size="sm" />
+        </Link>
+
+        <Link to="/admin/settings" className="res-card res-row">
+          <span className="res-row-icon done">
+            <Icon name="sliders" size="sm" />
+          </span>
+          <span className="res-row-text">
+            <b>Platform settings</b>
+            <small>Limits for posts and reservations, AI features, security and maintenance mode</small>
+          </span>
+          <Icon name="right" size="sm" />
+        </Link>
+
+        <Link to="/admin/audit-logs" className="res-card res-row">
+          <span className="res-row-icon done">
+            <Icon name="file" size="sm" />
+          </span>
+          <span className="res-row-text">
+            <b>Audit logs</b>
+            <small>See who did what: sign-ins, reservations, moderation and settings changes</small>
           </span>
           <Icon name="right" size="sm" />
         </Link>

@@ -3,11 +3,11 @@
 // left to reporting. Matches whole words only, so "Scunthorpe" or "class" pass.
 
 const WORDS = [
-  "fuck", "fucker", "fucking", "fucked", "motherfucker",
-  "shit", "shitty", "bullshit",
-  "bitch", "bastard", "asshole", "arsehole", "dickhead",
-  "cunt", "twat", "wanker", "prick", "slut", "whore",
-  "retard", "retarded",
+  "fuck", "fucks", "fucker", "fuckers", "fucking", "fucked", "motherfucker", "motherfuckers",
+  "shit", "shits", "shitty", "bullshit",
+  "bitch", "bitches", "bastard", "bastards", "asshole", "assholes", "arsehole", "arseholes", "dickhead", "dickheads",
+  "cunt", "cunts", "twat", "twats", "wanker", "wankers", "prick", "pricks", "slut", "sluts", "whore", "whores",
+  "retard", "retards", "retarded",
 ];
 
 // Common letter swaps people use to slip past filters.
@@ -16,7 +16,8 @@ const LOOKALIKES: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": 
 function normalise(text: string) {
   return text
     .toLowerCase()
-    .replace(/[013457@$!]/g, (char) => LOOKALIKES[char] ?? char)
+    // "!" is an "i" only before a letter: "sh!t", but not "shit!"
+    .replace(/[013457@$]|!(?=\p{L})/gu, (char) => LOOKALIKES[char] ?? char)
     // "f*ck", "f.u.c.k", "f-u-c-k" → "fuck" (only between letters)
     .replace(/(?<=\p{L})[*._-](?=\p{L})/gu, "")
     // "shiiiit" → "shit"

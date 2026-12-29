@@ -1,45 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../../shared/icons/Icon';
 import { timeAgo } from '../../food/utils/time';
-import {
-  listNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
-  type NotificationItem,
-} from '../api/notifications.api';
+import type { NotificationItem } from '../api/notifications.api';
+import { useNotifications } from '../context/NotificationsContext';
 import './NotificationBell.scss';
 
-export function NotificationBell() {
+interface NotificationBellProps {
+  /** The page with every notification. The admin area doesn't have one. */
+  allLink?: string;
+}
+
+export function NotificationBell({ allLink }: NotificationBellProps) {
   const navigate = useNavigate();
+  const { latest, unread, loading, now, refresh, isRead, markRead, markAllRead } = useNotifications();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<NotificationItem[]>([]);
-  const [unread, setUnread] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [refreshTick, setRefreshTick] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const controller = new AbortController();
-    listNotifications(25, controller.signal)
-      .then((res) => {
-        setItems(res.items);
-        setUnread(res.unread_count);
-        setNow(Date.now());
-      })
-      .catch(() => {
-        // Silent background poll; don't disrupt navigation if offline.
-      })
-      .finally(() => setLoading(false));
-
-    return () => controller.abort();
-  }, [refreshTick]);
-
-  useEffect(() => {
-    const timer = setInterval(() => setRefreshTick((t) => t + 1), 30_000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -60,43 +36,14 @@ export function NotificationBell() {
   }, [open]);
 
   function toggleOpen() {
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setLoading(items.length === 0);
-        setRefreshTick((t) => t + 1);
-      }
-      return next;
-    });
+    if (!open) refresh();
+    setOpen(!open);
   }
 
-  async function handleItemClick(item: NotificationItem) {
-    if (!item.read_at) {
-      setItems((prev) =>
-        prev.map((n) => (n.notification_id === item.notification_id ? { ...n, read_at: new Date().toISOString() } : n)),
-      );
-      setUnread((u) => Math.max(0, u - 1));
-      markNotificationRead(item.notification_id).catch(() => {});
-    }
-
+  function handleItemClick(item: NotificationItem) {
+    markRead(item);
     setOpen(false);
-    if (item.related_reservation_id) {
-      navigate(`/my/reservations/${item.related_reservation_id}`);
-    } else if (item.related_food_post_id) {
-      navigate(`/food/${item.related_food_post_id}`);
-    }
-  }
-
-  async function handleMarkAllRead() {
-    if (unread === 0) return;
-    const now = new Date().toISOString();
-    setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: now })));
-    setUnread(0);
-    try {
-      await markAllNotificationsRead();
-    } catch {
-      setRefreshTick((t) => t + 1);
-    }
+    if (item.link) navigate(item.link);
   }
 
   return (
@@ -118,23 +65,23 @@ export function NotificationBell() {
           <div className="nb-bell-head">
             <b>Notifications</b>
             {unread > 0 && (
-              <button type="button" className="nb-bell-clear" onClick={handleMarkAllRead}>
+              <button type="button" className="nb-bell-clear" onClick={() => markAllRead().catch(refresh)}>
                 Mark all read
               </button>
             )}
           </div>
 
           <div className="nb-bell-list">
-            {loading && items.length === 0 ? (
+            {loading && latest.length === 0 ? (
               <div className="nb-bell-empty">Loading…</div>
-            ) : items.length === 0 ? (
+            ) : latest.length === 0 ? (
               <div className="nb-bell-empty">You have no notifications yet.</div>
             ) : (
-              items.map((item) => (
+              latest.map((item) => (
                 <button
                   key={item.notification_id}
                   type="button"
-                  className={`nb-bell-item${item.read_at ? '' : ' is-unread'}`}
+                  className={`nb-bell-item${isRead(item) ? '' : ' is-unread'}`}
                   onClick={() => handleItemClick(item)}
                 >
                   <span className="nb-bell-dot" aria-hidden="true" />
@@ -147,6 +94,12 @@ export function NotificationBell() {
               ))
             )}
           </div>
+
+          {allLink && (
+            <Link to={allLink} className="nb-bell-all" onClick={() => setOpen(false)}>
+              See all notifications
+            </Link>
+          )}
         </div>
       )}
     </div>

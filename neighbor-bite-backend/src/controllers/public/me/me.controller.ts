@@ -302,7 +302,13 @@ export const changeMyPassword = async (req: AuthenticatedRequest, res: Response)
       return res.status(400).json({ message: policyError });
     }
 
-    const result = await changeUserPassword(req.user!.id, current_password, new_password, req.user!.sessionId);
+    const result = await changeUserPassword(
+      req.user!.id,
+      current_password,
+      new_password,
+      req.user!.sessionId,
+      req.ip ?? null,
+    );
 
     if (result.status === "NOT_FOUND") {
       return res.status(404).json({ message: "User not found" });

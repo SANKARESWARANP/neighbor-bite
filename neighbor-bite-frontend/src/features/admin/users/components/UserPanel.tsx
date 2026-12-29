@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert } from '../../../../shared/common-components/Alert/Alert';
 import { Avatar } from '../../../../shared/common-components/Avatar/Avatar';
 import { Button } from '../../../../shared/common-components/Button/Button';
@@ -188,6 +189,11 @@ export function UserPanel({ userId, onChanged, onClose }: UserPanelProps) {
             <dd>
               {user.stats.pickups}
               {user.stats.active_reservations > 0 && ` (${user.stats.active_reservations} reserved now)`}
+              <span className="au-hint">
+                <Link to={`/admin/reservations?q=USR-${user.user_id}`} className="res-link">
+                  See reservations
+                </Link>
+              </span>
             </dd>
             <dt>No-shows</dt>
             <dd className={user.stats.no_shows > 0 ? 'warn' : ''}>{user.stats.no_shows}</dd>

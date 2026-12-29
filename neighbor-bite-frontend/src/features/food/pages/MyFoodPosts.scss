@@ -51,6 +51,8 @@
 }
 
 .mfp-table-wrap {
+  // Keeps screen-reader-only text inside the scrolling area, so the page itself doesn't scroll sideways.
+  position: relative;
   overflow-x: auto;
 }
 

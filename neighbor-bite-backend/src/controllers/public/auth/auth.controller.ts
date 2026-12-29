@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import type { Request, Response } from "express";
 import { ValidationError } from "sequelize";
 import {
@@ -21,6 +22,20 @@ const cookieOptions = {
   sameSite: "strict" as const,
   path: "/api/auth",
 };
+
+// Marks this browser, so a sign-in from one we haven't seen can be reported to
+// the user. It stays after logging out, and it can't log anyone in.
+const DEVICE_COOKIE_MS = 365 * 24 * 60 * 60 * 1000;
+
+function readDevice(req: Request) {
+  const saved: unknown = req.cookies?.device_id;
+  const id = typeof saved === "string" && /^[\w-]{32}$/.test(saved) ? saved : crypto.randomBytes(24).toString("base64url");
+  return { id, userAgent: req.get("user-agent") };
+}
+
+function setDeviceCookie(res: Response, id: string) {
+  res.cookie("device_id", id, { ...cookieOptions, maxAge: DEVICE_COOKIE_MS });
+}
 
 export const Register = async (req: Request, res: Response) => {
   try {
@@ -75,12 +90,17 @@ export const Register = async (req: Request, res: Response) => {
       normalizedPhone = trimmedPhone || null;
     }
 
-    const result = await registerUser({
-      email: trimmedEmail,
-      password,
-      display_name: trimmedDisplayName,
-      phone: normalizedPhone,
-    });
+    const device = readDevice(req);
+    const result = await registerUser(
+      {
+        email: trimmedEmail,
+        password,
+        display_name: trimmedDisplayName,
+        phone: normalizedPhone,
+      },
+      device,
+      req.ip ?? "unknown",
+    );
 
     if (result.status === "ALREADY_EXISTS") {
       return res.status(409).json({
@@ -93,6 +113,7 @@ export const Register = async (req: Request, res: Response) => {
       ...cookieOptions,
       expires: result.refreshTokenExpiresAt,
     });
+    setDeviceCookie(res, device.id);
 
     return res.status(201).json({
       message: "Registration successful",
@@ -125,7 +146,8 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
-    const result = await loginUser(email, password, req.ip ?? "unknown");
+    const device = readDevice(req);
+    const result = await loginUser(email, password, device, req.ip ?? "unknown");
 
     if (result.status === "LOCKED") {
       const minutes = Math.ceil(result.retryAfterSeconds / 60);
@@ -160,6 +182,7 @@ export const login = async (req: Request, res: Response) => {
       ...cookieOptions,
       expires: result.refreshTokenExpiresAt,
     });
+    setDeviceCookie(res, device.id);
 
     return res.status(200).json({
       message: result.reactivated ? "Welcome back! Your account is active again." : "Login successful",
@@ -289,7 +312,7 @@ export const resetPassword = async (req: Request, res: Response) => {
       return res.status(400).json({ message: passwordError });
     }
 
-    const result = await resetUserPassword(email, code, newPassword);
+    const result = await resetUserPassword(email, code, newPassword, req.ip ?? null);
 
     if (result.status === "INVALID_CODE") {
       return res.status(400).json({

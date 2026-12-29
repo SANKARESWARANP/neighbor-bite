@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '../../../shared/common-components/Alert/Alert';
 import { Button } from '../../../shared/common-components/Button/Button';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { getApiError } from '../../../shared/utils/api/errors';
 import {
@@ -22,6 +23,7 @@ const STARTERS = [
 ];
 
 export default function AssistantPage() {
+  const turnedOff = !useConfig().config.ai.assistant;
   const [quota, setQuota] = useState<AiQuota | null>(null);
   const [conversations, setConversations] = useState<AiConversationItem[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -143,6 +145,10 @@ export default function AssistantPage() {
         </Alert>
       )}
 
+      {turnedOff && (
+        <Alert variant="info">The AI Assistant is turned off right now. You can still read your past chats.</Alert>
+      )}
+
       {error && <Alert variant="danger">{error}</Alert>}
 
       <div className="ai-shell">
@@ -187,7 +193,7 @@ export default function AssistantPage() {
                 <p>I can check what food is currently listed on NeighborBite or help with food safety and recipes.</p>
                 <div className="ai-starters">
                   {STARTERS.map((s) => (
-                    <button key={s} type="button" className="ai-starter" onClick={() => submitMessage(s)}>
+                    <button key={s} type="button" className="ai-starter" disabled={turnedOff} onClick={() => submitMessage(s)}>
                       {s}
                     </button>
                   ))}
@@ -217,9 +223,9 @@ export default function AssistantPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about available food, storage, or recipes…"
               maxLength={2000}
-              disabled={sending}
+              disabled={sending || turnedOff}
             />
-            <Button type="submit" disabled={sending || !input.trim()}>
+            <Button type="submit" disabled={sending || turnedOff || !input.trim()}>
               {sending ? 'Sending…' : 'Send'}
             </Button>
           </form>

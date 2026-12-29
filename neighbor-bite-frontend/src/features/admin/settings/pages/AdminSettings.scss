@@ -1,0 +1,53 @@
+// Platform settings (/admin/settings). The heading comes from Reservations.scss,
+// the rows from SettingsPage.scss.
+
+.as-title {
+  margin-bottom: 18px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.as-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.as-number.form-field {
+  width: 92px;
+
+  .input-wrapper .input-control {
+    height: 36px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.as-unit {
+  width: 54px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .as-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Phones: every control stays beside its text, instead of only the short ones.
+@media (max-width: 640px) {
+  .as-grid .setting-row {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .as-number.form-field {
+    width: 76px;
+  }
+
+  .as-unit {
+    width: 50px;
+  }
+}

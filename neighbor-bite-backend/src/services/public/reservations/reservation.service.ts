@@ -1,10 +1,13 @@
 import { createHash } from "crypto";
-import { UniqueConstraintError } from "sequelize";
+import { Op, UniqueConstraintError } from "sequelize";
 import type { Transaction } from "sequelize";
-import { AuditLog, FoodPost, IdempotencyKey, Notification, Reservation, sequelize, User } from "../../../models";
-import type { FoodPostStatus } from "../../../models";
+import { AuditLog, FoodPost, IdempotencyKey, Reservation, sequelize, User } from "../../../models";
+import type { FoodPostStatus, ReservationStatus } from "../../../models";
 import { AppError } from "../../../middleware/error_handler";
+import { retryOnDeadlock } from "../../../utils/deadlock";
 import { expireOverduePosts, expireOverdueReservations } from "../expiry/expiry.service";
+import { notify } from "../notifications/notify.service";
+import { getSettings } from "../settings/settings.service";
 
 const RESERVABLE_STATUSES: FoodPostStatus[] = ["AVAILABLE", "PARTIALLY_RESERVED"];
 const OPEN_STATUSES: FoodPostStatus[] = ["AVAILABLE", "PARTIALLY_RESERVED", "FULLY_RESERVED"];
@@ -28,6 +31,8 @@ export interface ReservationResult {
     };
   };
 }
+
+export const isOpenPost = (post: FoodPost) => OPEN_STATUSES.includes(post.status);
 
 // Status after the quantities change. Only open posts are recomputed;
 // a cancelled or expired post keeps its status.
@@ -67,6 +72,44 @@ async function findReplay(
   return { status: saved.response_status ?? 201, body: saved.response_body as ReservationResult["body"] };
 }
 
+// Below this many finished pickups, one missed pickup says too little about someone.
+const RELIABILITY_MIN_PICKUPS = 3;
+
+interface ReservationLimits {
+  /** Active reservations at once; 0 = no limit */
+  maxActive: number;
+  /** Percent of pickups collected; 0 = off */
+  minReliability: number;
+}
+
+/** Refuses the reservation if the receiver already has as many as an admin allows. */
+async function checkLimits(receiverId: number, { maxActive, minReliability }: ReservationLimits, transaction: Transaction) {
+  const count = (where: Record<string, unknown>) =>
+    Reservation.count({ where: { receiver_id: receiverId, ...where }, transaction });
+  // One that is past its deadline doesn't count, even if the expiry job hasn't got to it yet.
+  const active = await count({ status: "ACTIVE", expires_at: { [Op.gt]: new Date() } });
+  if (active === 0) return;
+
+  if (minReliability > 0) {
+    const collected = await count({ status: "COMPLETED" });
+    const finished = collected + (await count({ status: "EXPIRED" }));
+    if (finished >= RELIABILITY_MIN_PICKUPS && (collected / finished) * 100 < minReliability) {
+      throw new AppError(
+        409,
+        "Because of missed pickups, you can only have one active reservation at a time. Collect or cancel it first.",
+        "LOW_RELIABILITY",
+      );
+    }
+  }
+  if (maxActive > 0 && active >= maxActive) {
+    throw new AppError(
+      409,
+      `You can have up to ${maxActive} active reservation${maxActive === 1 ? "" : "s"} at a time. Collect or cancel one first.`,
+      "TOO_MANY_ACTIVE",
+    );
+  }
+}
+
 // POST /api/foods/:id/reservations
 // The post row is locked (SELECT … FOR UPDATE), so two people can never take
 // the same last portion.
@@ -77,9 +120,15 @@ export async function reserveFood(
   idempotencyKey: string | null,
 ): Promise<ReservationResult> {
   const requestHash = hashRequest(foodPostId, quantity);
+  const settings = await getSettings();
+  const limits: ReservationLimits = {
+    maxActive: settings["reservations.max_active"],
+    minReliability: settings["reservations.min_reliability"],
+  };
+  const limited = limits.maxActive > 0 || limits.minReliability > 0;
 
   try {
-    return await sequelize.transaction(async (transaction) => {
+    return await retryOnDeadlock(() => sequelize.transaction(async (transaction) => {
       const post = await FoodPost.findByPk(foodPostId, { lock: transaction.LOCK.UPDATE, transaction });
       if (!post) throw new AppError(404, "Food post not found", "NOT_FOUND");
 
@@ -93,10 +142,15 @@ export async function reserveFood(
         throw new AppError(403, "You can't reserve your own food", "OWN_POST");
       }
 
-      const [owner, receiver] = await Promise.all([
-        User.findByPk(post.owner_id, { attributes: ["status"], transaction }),
-        User.findByPk(receiverId, { attributes: ["status"], transaction }),
-      ]);
+      // With a limit per person, their row is locked too, so reserving two foods
+      // at the same moment can't get past it. This must come before the first
+      // read without a lock: from then on MySQL no longer shows newer changes.
+      const receiver = await User.findByPk(receiverId, {
+        attributes: ["user_id", "status", "display_name"],
+        lock: limited ? transaction.LOCK.UPDATE : undefined,
+        transaction,
+      });
+      const owner = await User.findByPk(post.owner_id, { attributes: ["status"], transaction });
       if (receiver?.status !== "ACTIVE") {
         throw new AppError(403, "Your account can't reserve food right now", "ACCOUNT_INACTIVE");
       }
@@ -118,6 +172,7 @@ export async function reserveFood(
       if (existing) {
         throw new AppError(409, "You already have a reservation for this food", "ALREADY_RESERVED");
       }
+      if (limited) await checkLimits(receiverId, limits, transaction);
 
       if (quantity > post.available_quantity) {
         const left = post.available_quantity;
@@ -144,6 +199,41 @@ export async function reserveFood(
           expires_at: post.available_until,
         },
         { transaction },
+      );
+
+      await AuditLog.create(
+        {
+          actor_user_id: receiverId,
+          action: "RESERVATION_CREATED",
+          entity_type: "reservation",
+          entity_id: reservation.reservation_id,
+          details: { quantity, food_post_id: foodPostId },
+        },
+        { transaction },
+      );
+
+      const about = {
+        related_food_post_id: foodPostId,
+        related_reservation_id: reservation.reservation_id,
+      };
+      await notify(
+        [
+          {
+            user_id: post.owner_id,
+            type: "RESERVATION_CREATED",
+            title: "New reservation",
+            message: `${receiver.display_name} reserved ${quantity} ${post.quantity_unit} of ${post.title}.`,
+            ...about,
+          },
+          {
+            user_id: receiverId,
+            type: "RESERVATION_CONFIRMED",
+            title: "Reservation confirmed",
+            message: `You reserved ${quantity} ${post.quantity_unit} of ${post.title}. Open it for the pickup code, address and deadline.`,
+            ...about,
+          },
+        ],
+        transaction,
       );
 
       const result: ReservationResult = {
@@ -180,7 +270,7 @@ export async function reserveFood(
       }
 
       return result;
-    });
+    }));
   } catch (error) {
     // Two requests with the same key for different posts raced; the first one won.
     if (error instanceof UniqueConstraintError && idempotencyKey) {
@@ -190,8 +280,40 @@ export async function reserveFood(
   }
 }
 
+/**
+ * Cancels an active reservation. While the post is still open, the quantity goes
+ * back so someone else can reserve it. Telling people is up to the caller.
+ */
+export async function endReservation(
+  reservationId: number,
+  foodPostId: number,
+  status: ReservationStatus,
+  transaction: Transaction,
+) {
+  // Lock the post first, in the same order as reserveFood, to avoid deadlocks.
+  const post = await FoodPost.findByPk(foodPostId, { lock: transaction.LOCK.UPDATE, transaction });
+  const reservation = await Reservation.findByPk(reservationId, { lock: transaction.LOCK.UPDATE, transaction });
+  if (!post || !reservation) throw new AppError(404, "Reservation not found", "NOT_FOUND");
+
+  if (reservation.status !== "ACTIVE") {
+    throw new AppError(409, "Only an active reservation can be cancelled", "NOT_ACTIVE");
+  }
+
+  reservation.status = status;
+  // The pickup code stops working.
+  reservation.otp_hash = null;
+  reservation.qr_nonce_hash = null;
+  await reservation.save({ transaction });
+
+  // A closed post no longer takes reservations, so nothing goes back to available.
+  if (isOpenPost(post)) post.available_quantity += reservation.quantity;
+  post.reserved_quantity = Math.max(0, post.reserved_quantity - reservation.quantity);
+  post.status = nextPostStatus(post);
+  await post.save({ transaction });
+  return { post, reservation };
+}
+
 // POST /api/reservations/:id/cancel, by the person who reserved or by the post's provider.
-// While the post is still open, the quantity goes back so someone else can reserve it.
 export const CANCEL_REASONS = ["CANT_MAKE_IT", "FOUND_ELSEWHERE", "BY_MISTAKE", "OTHER"] as const;
 export type CancelReason = (typeof CANCEL_REASONS)[number];
 export const PROVIDER_CANCEL_REASONS = ["RECEIVER_LATE", "FOOD_UNAVAILABLE", "QUANTITY_TOO_LARGE", "OTHER"] as const;
@@ -242,26 +364,12 @@ export async function cancelReservation(
   await expireOverdueReservations({ reservation_id: reservationId });
 
   return sequelize.transaction(async (transaction) => {
-    // Lock the post first, in the same order as reserveFood, to avoid deadlocks.
-    const post = await FoodPost.findByPk(found.food_post_id, { lock: transaction.LOCK.UPDATE, transaction });
-    const reservation = await Reservation.findByPk(reservationId, { lock: transaction.LOCK.UPDATE, transaction });
-    if (!post || !reservation) throw new AppError(404, "Reservation not found", "NOT_FOUND");
-
-    if (reservation.status !== "ACTIVE") {
-      throw new AppError(409, "Only an active reservation can be cancelled", "NOT_ACTIVE");
-    }
-
-    reservation.status = by === "receiver" ? "CANCELLED_BY_RECEIVER" : "CANCELLED_BY_PROVIDER";
-    // The pickup code stops working.
-    reservation.otp_hash = null;
-    reservation.qr_nonce_hash = null;
-    await reservation.save({ transaction });
-
-    // A closed post no longer takes reservations, so nothing goes back to available.
-    if (OPEN_STATUSES.includes(post.status)) post.available_quantity += reservation.quantity;
-    post.reserved_quantity = Math.max(0, post.reserved_quantity - reservation.quantity);
-    post.status = nextPostStatus(post);
-    await post.save({ transaction });
+    const { post, reservation } = await endReservation(
+      reservationId,
+      found.food_post_id,
+      by === "receiver" ? "CANCELLED_BY_RECEIVER" : "CANCELLED_BY_PROVIDER",
+      transaction,
+    );
 
     await AuditLog.create(
       {
@@ -281,25 +389,46 @@ export async function cancelReservation(
       { transaction },
     );
 
-    // Saved now; the Notifications screen and live alerts come in a later phase.
+    // Tell the other person.
+    const about = {
+      related_food_post_id: post.food_post_id,
+      related_reservation_id: reservation.reservation_id,
+    };
     if (by === "provider") {
       const why = PROVIDER_REASON_TEXT[reason as ProviderCancelReason];
-      await Notification.create(
-        {
-          user_id: reservation.receiver_id,
-          type: "RESERVATION_CANCELLED_BY_PROVIDER",
-          title: "Your reservation was cancelled",
-          message: [
-            `The provider cancelled your reservation of ${reservation.quantity} ${post.quantity_unit} of ${post.title}.`,
-            why && `Reason: ${why}.`,
-            message && `Message: "${message}"`,
-          ]
-            .filter(Boolean)
-            .join(" "),
-          related_food_post_id: post.food_post_id,
-          related_reservation_id: reservation.reservation_id,
-        },
-        { transaction },
+      await notify(
+        [
+          {
+            user_id: reservation.receiver_id,
+            type: "RESERVATION_CANCELLED_BY_PROVIDER",
+            title: "Your reservation was cancelled",
+            message: [
+              `The provider cancelled your reservation of ${reservation.quantity} ${post.quantity_unit} of ${post.title}.`,
+              why && `Reason: ${why}.`,
+              message && `Message: "${message}"`,
+            ]
+              .filter(Boolean)
+              .join(" "),
+            ...about,
+          },
+        ],
+        transaction,
+      );
+    } else {
+      const receiver = await User.findByPk(userId, { attributes: ["display_name"], transaction });
+      await notify(
+        [
+          {
+            user_id: post.owner_id,
+            type: "RESERVATION_CANCELLED_BY_RECEIVER",
+            title: "A reservation was cancelled",
+            message: `${receiver?.display_name ?? "The receiver"} cancelled their reservation of ${reservation.quantity} ${post.quantity_unit} of ${post.title}.${
+              OPEN_STATUSES.includes(post.status) ? " The food is available to others again." : ""
+            }`,
+            ...about,
+          },
+        ],
+        transaction,
       );
     }
 
@@ -385,10 +514,9 @@ export async function cancelFoodPost(
       { transaction },
     );
 
-    // Saved now; the Notifications screen and live alerts come in a later phase.
     if (active.length > 0) {
       const why = POST_REASON_TEXT[input.reason];
-      await Notification.bulkCreate(
+      await notify(
         active.map((r) => ({
           user_id: r.receiver_id,
           type: "FOOD_POST_CANCELLED",
@@ -403,7 +531,7 @@ export async function cancelFoodPost(
           related_food_post_id: post.food_post_id,
           related_reservation_id: r.reservation_id,
         })),
-        { transaction },
+        transaction,
       );
     }
 

@@ -9,6 +9,7 @@ import { Select } from '../../../shared/common-components/Select/Select';
 import { Stepper } from '../../../shared/common-components/Stepper/Stepper';
 import { Textarea } from '../../../shared/common-components/Textarea/Textarea';
 import { VegMark } from '../../../shared/common-components/VegMark/VegMark';
+import { useConfig } from '../../../shared/config/ConfigContext';
 import { Icon } from '../../../shared/icons/Icon';
 import { fileUrl } from '../../../shared/utils/api/client';
 import { getApiError } from '../../../shared/utils/api/errors';
@@ -26,7 +27,8 @@ const MAX_DESCRIPTION = 2000;
 const MAX_INGREDIENTS = 1000;
 const MAX_QUANTITY = 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 
 const UNITS = ['portions', 'packets', 'plates', 'boxes', 'kg', 'pieces', 'loaves'];
 
@@ -124,7 +126,14 @@ function addressLabel(address: Address): string {
 }
 
 // Mirrors the server's rules (food.service.ts, food_edit.service.ts) so problems show before saving.
-function validate(form: FormState, category: FoodCategory | undefined, now: number, original?: ManagedFoodPost): Errors {
+// minMinutes: how far ahead a new post's deadline must be (0 = any time in the future).
+function validate(
+  form: FormState,
+  category: FoodCategory | undefined,
+  now: number,
+  minMinutes: number,
+  original?: ManagedFoodPost,
+): Errors {
   const errors: Errors = {};
   const rules = original?.edit_rules;
   const locked = rules?.safety_locked ?? false;
@@ -158,6 +167,9 @@ function validate(form: FormState, category: FoodCategory | undefined, now: numb
 
   if (until === null) errors.availableUntil = 'Set a collection deadline';
   else if (until <= now) errors.availableUntil = 'The deadline must be in the future';
+  else if (!original && until < now + (minMinutes - 1) * MINUTE_MS) {
+    errors.availableUntil = `The deadline must be at least ${minMinutes} minutes from now`;
+  }
   else if (prepared !== null && until <= prepared) errors.availableUntil = 'The deadline must be after preparation';
   else if (prepared !== null && shelfLife && until > prepared + shelfLife * HOUR_MS) {
     errors.availableUntil = `${category!.name} can be available for at most ${shelfLife} h after preparation`;
@@ -254,6 +266,8 @@ function EditUnavailable({ title, text }: { title: string; text?: string }) {
 }
 
 function PostFoodForm({ editId }: { editId: number | null }) {
+  const { config } = useConfig();
+  const minMinutes = config.min_minutes_before_deadline;
   const navigate = useNavigate();
   const [catalog, setCatalog] = useState<{
     categories: FoodCategory[];
@@ -303,7 +317,7 @@ function PostFoodForm({ editId }: { editId: number | null }) {
   const category = catalog?.categories.find((c) => String(c.food_category_id) === form.categoryId);
 
   // Errors show once the user has tried to publish, then update as they fix things.
-  const errors: Errors = submitted ? validate(form, category, now, original ?? undefined) : {};
+  const errors: Errors = submitted ? validate(form, category, now, minMinutes, original ?? undefined) : {};
 
   function update<K extends Field>(field: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -319,7 +333,7 @@ function PostFoodForm({ editId }: { editId: number | null }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    if (Object.keys(validate(form, category, Date.now(), original ?? undefined)).length > 0) {
+    if (Object.keys(validate(form, category, Date.now(), minMinutes, original ?? undefined)).length > 0) {
       setSubmitError('Some details need fixing. They are marked below.');
       return;
     }
@@ -492,6 +506,11 @@ function PostFoodForm({ editId }: { editId: number | null }) {
   const units = UNITS.includes(form.unit) ? UNITS : [form.unit, ...UNITS];
   const backTo = original ? `/my/posts/${original.food_post_id}` : '/feed';
 
+  // A post made when more photos were allowed can keep the ones it has.
+  const maxPhotos = Math.max(config.max_photos, original?.images.length ?? 0);
+  const canAutofill =
+    (config.ai.photo_recognition && form.photos.some((p) => p.file)) || (config.ai.descriptions && Boolean(form.title.trim()));
+
   const checklist = [
     { label: 'At least 1 photo', done: form.photos.length > 0 },
     { label: 'Name, category and type', done: Boolean(form.title.trim() && category && form.isVeg !== null) },
@@ -542,25 +561,32 @@ function PostFoodForm({ editId }: { editId: number | null }) {
           {/* 1 · Photos */}
           <Card
             title={<h2 className="post-card-title">1 · Photos <span className="req">*</span></h2>}
-            action={<span className="post-card-note">Up to 5 · JPG, PNG or WebP · 5 MB each</span>}
+            action={<span className="post-card-note">Up to {maxPhotos} · JPG, PNG or WebP · {config.max_image_mb} MB each</span>}
           >
-            <PhotoPicker photos={form.photos} onChange={(photos) => update('photos', photos)} error={errors.photos} />
+            <PhotoPicker
+              photos={form.photos}
+              onChange={(photos) => update('photos', photos)}
+              error={errors.photos}
+              max={maxPhotos}
+            />
           </Card>
 
           {/* 2 · Food details */}
           <Card
             title={<h2 className="post-card-title">2 · Food details</h2>}
             action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={<Icon name="sparkles" size="sm" />}
-                disabled={aiBusy || (!form.photos.some((p) => p.file) && !form.title.trim())}
-                onClick={handleAiAutofill}
-              >
-                {aiBusy ? 'Analyzing…' : 'Auto-fill with AI'}
-              </Button>
+              (config.ai.photo_recognition || config.ai.descriptions) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={<Icon name="sparkles" size="sm" />}
+                  disabled={aiBusy || !canAutofill}
+                  onClick={handleAiAutofill}
+                >
+                  {aiBusy ? 'Analyzing…' : 'Auto-fill with AI'}
+                </Button>
+              )
             }
           >
             {aiError && (
@@ -701,7 +727,9 @@ function PostFoodForm({ editId }: { editId: number | null }) {
                 hint={[
                   original && !original.edit_rules.deadline_can_move_earlier
                     ? 'Can be extended, not moved earlier, while people have reservations.'
-                    : 'Must be in the future.',
+                    : !original && minMinutes > 0
+                      ? `Must be at least ${minMinutes} minutes from now.`
+                      : 'Must be in the future.',
                   category?.max_shelf_life_hours ? `At most ${category.max_shelf_life_hours} h after preparation.` : '',
                 ]
                   .filter(Boolean)

@@ -28,8 +28,12 @@ import AdminUsersPage from "../features/admin/users/pages/AdminUsersPage";
 import AdminCategoriesPage from "../features/admin/categories/pages/AdminCategoriesPage";
 import AdminFoodsPage from "../features/admin/foods/pages/AdminFoodsPage";
 import AdminReportsPage from "../features/admin/reports/pages/AdminReportsPage";
+import AdminReservationsPage from "../features/admin/reservations/pages/AdminReservationsPage";
+import AdminSettingsPage from "../features/admin/settings/pages/AdminSettingsPage";
+import AuditLogsPage from "../features/admin/audit/pages/AuditLogsPage";
 import ReviewsPage from "../features/reviews/pages/ReviewsPage";
 import ReportPage from "../features/reports/pages/ReportPage";
+import NotificationsPage from "../features/notifications/pages/NotificationsPage";
 import AssistantPage from "../features/assistant/pages/AssistantPage";
 
 function HomeRedirect() {
@@ -69,6 +73,7 @@ export default function AppRoutes() {
           <Route path="/my/verify" element={<VerifyPickupPage />} />
           <Route path="/my/verify/success" element={<PickupVerifiedPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/reviews" element={<ReviewsPage />} />
           <Route path="/report" element={<ReportPage />} />
@@ -83,7 +88,10 @@ export default function AppRoutes() {
           <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/admin/categories" element={<AdminCategoriesPage />} />
           <Route path="/admin/food-posts" element={<AdminFoodsPage />} />
+          <Route path="/admin/reservations" element={<AdminReservationsPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+          <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
         </Route>
       </Route>
 

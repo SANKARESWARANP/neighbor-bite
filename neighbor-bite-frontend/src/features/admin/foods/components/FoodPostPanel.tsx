@@ -11,6 +11,7 @@ import { VegMark } from '../../../../shared/common-components/VegMark/VegMark';
 import { Icon } from '../../../../shared/icons/Icon';
 import { fileUrl } from '../../../../shared/utils/api/client';
 import { getApiError } from '../../../../shared/utils/api/errors';
+import { reservationRef } from '../../../reservations/utils/reservationText';
 import { dateTime, shortDate } from '../../users/utils/labels';
 import { getAdminFood, hideAdminFood, removeAdminFood, unhideAdminFood } from '../api/adminFoods.api';
 import type { AdminFoodDetail, RemoveReason } from '../types/adminFoods.types';
@@ -233,7 +234,12 @@ export function FoodPostPanel({ postId, onChanged, onClose }: FoodPostPanelProps
                       · {r.quantity} {post.quantity_unit}
                     </span>
                     <StatusBadge status={r.status} />
-                    <small>{dateTime(r.verified_at ?? r.created_at)}</small>
+                    <small>
+                      <Link to={`/admin/reservations?reservation=${r.reservation_id}`} className="res-link">
+                        {reservationRef(r.reservation_id)}
+                      </Link>{' '}
+                      · {dateTime(r.verified_at ?? r.created_at)}
+                    </small>
                   </li>
                 ))}
               </ul>

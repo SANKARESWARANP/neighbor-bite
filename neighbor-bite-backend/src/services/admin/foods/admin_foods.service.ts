@@ -25,6 +25,7 @@ import {
 import type { FoodPostStatus, SuspensionReason } from "../../../models";
 import { escapeHtml } from "../../../utils/html";
 import { expireOverduePosts } from "../../public/expiry/expiry.service";
+import { notify, type Notice } from "../../public/notifications/notify.service";
 import { suspendUser } from "../users/suspension.service";
 
 const OPEN_STATUSES: FoodPostStatus[] = ["AVAILABLE", "PARTIALLY_RESERVED", "FULLY_RESERVED"];
@@ -512,7 +513,7 @@ export async function removeFood(adminId: number, id: number, input: RemoveInput
     audits.push(removal);
     await AuditLog.bulkCreate(audits, { transaction });
 
-    const notices: Record<string, unknown>[] = [
+    const notices: Notice[] = [
       {
         user_id: post.owner_id,
         type: "FOOD_POST_REMOVED",
@@ -540,7 +541,7 @@ export async function removeFood(adminId: number, id: number, input: RemoveInput
           }))
         : []),
     ];
-    await Notification.bulkCreate(notices, { transaction });
+    await notify(notices, transaction);
 
     return { post, active, collectors, why };
   });
